@@ -78,11 +78,12 @@ board-check: build/test-expressive-timing build/test-show-codec
 	    -Iboard -Isrc -Ibuild/standin -Ibuild -Ibuild/board tests/board-release-save.c src/engine.c \
 	    board/board.c board/panel.c board/piano.c build/standin/browser-bank.c -o build/standin/release-save && \
 	  build/standin/release-save || exit 1; done
-# Protected flash regions, on a built package (needs the pinned BSP and BB1 r85):
-#   make package-check COMP_BSP=... COMPAS_PKG=compas-1.2-en.fwsc BB1_R85=BB1-r85.fwsc
+# Protected flash regions, using the pinned Compás 1.3 release reference:
+#   make package-check COMP_BSP=... COMPAS_PKG=compas-1.4-en.fwsc COMPAS_REFERENCE=compas-1.3-en.fwsc
+COMPAS_REFERENCE ?= $(BB1_R85)
 package-check:
-	python3 -B tools/compas-pkg-assert.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(BB1_R85)"
-	python3 -B tests/compas-pkg-assert-test.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(BB1_R85)"
+	python3 -B tools/compas-pkg-assert.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)"
+	python3 -B tests/compas-pkg-assert-test.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)"
 serve: build/engine.wasm
 	python3 -m http.server --bind 127.0.0.1 8765
 clean:

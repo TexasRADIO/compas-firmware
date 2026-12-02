@@ -1,7 +1,7 @@
-# Reproduce Compás 1.3
+# Reproduce Compás 1.4
 
 This tag contains the complete corresponding firmware source and the licensed
-release inputs used to build Compás 1.3:
+release inputs used to build Compás 1.4:
 
 - `release-inputs/studio`: declared TR-727 recordings;
 - `release-inputs/hanan`: Hanan Cumbia factory sounds and patterns;
@@ -17,24 +17,24 @@ export COMP_STUDIO="$PWD/release-inputs/studio"
 export COMP_BSP="$PWD/release-inputs/felucca"
 export COMP_HANAN="$PWD/release-inputs/hanan"
 # Set COMP_JIELI to the unpacked pinned JieLi toolchain.
-COMP_USB=1 COMP_EMU_STORE=1 COMP_RELEASE=1 COMPAS_LANG_DEFAULT=0 sh tools/board-target.sh
+COMP_USB=1 COMP_EMU_STORE=1 COMP_RELEASE=1 COMPAS_CPS7=1 COMPAS_LANG_DEFAULT=0 sh tools/board-target.sh
 python3 -B tools/board-emu.py build/board store prepare
 ```
 
-Use `COMPAS_LANG_DEFAULT=1` for Spanish. Both applications are 565,852 bytes.
-The journal-safe application limit is 577,248 bytes, leaving 11,396 bytes.
+Use `COMPAS_LANG_DEFAULT=1` for Spanish. English is 572,608 bytes; Spanish is 572,604 bytes.
+The journal-safe application limit is 577,248 bytes, leaving 4,640 / 4,644 bytes.
 The packaged application starts after the 0x120 entry prefix in the XIP image.
 
-Public packaging uses the already-published Compás 1.1 English package as the
+Public packaging uses the already-published Compás 1.3 English package as the
 verified loader/head seed:
 
-- URL: `https://github.com/TexasRADIO/compas-firmware/releases/download/compas-v1.1/compas-1.1-en.fwsc`
-- SHA-256: `b2236ebe924b4dd1f690bcc0fa765ffac7a92131502c542fb27a7d7ea0b12dea`
+- URL: `https://github.com/TexasRADIO/compas-firmware/releases/download/compas-v1.3/compas-1.3-en.fwsc`
+- SHA-256: `c86d24df7f3613643e70fc7aa2d9ef3d10632e5bb6132084eb9b40d9d7c6bcb5`
 
 ```sh
-python3 tools/board-public-reproduce.py \
-  "$COMP_BSP" compas-1.1-en.fwsc build/board/emu-store.xip \
-  compas-1.3-en.fwsc --unit-store
+python3 tools/board-release-package.py \
+  "$COMP_BSP" compas-1.3-en.fwsc build/board/emu-store.xip \
+  1.4 en build/packages --unit-store
 ```
 
 Repeat with the Spanish XIP and filename. The expected package hashes are in
@@ -43,12 +43,12 @@ same package bytes used for qualification.
 
 The application write envelope is 0x4000–0x92FFF. Update staging is
 0xE0000–0xE4FFF. Boot/SPL, BTIF and unit identity/key data lie outside those
-ranges. Firmware updates rewrite the CPS6 A/B journal at 0x91000–0x92FFF;
+ranges. Firmware updates rewrite the CPS7 A/B journal at 0x91000–0x92FFF;
 export the show before updating.
 
 `make test` runs engine, screen, editor, store and converter checks. The native
 qualification receipts used for the release are summarized in
-`docs/QUALIFICATION-1.3.md`. Native emulator timing does not establish an
+`docs/QUALIFICATION-1.4.md`. Native emulator timing does not establish an
 analogue output voltage or physical IRQ timing.
 
 The optional browser build is freestanding WebAssembly. Put a compatible

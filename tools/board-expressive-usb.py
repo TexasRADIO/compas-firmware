@@ -33,7 +33,7 @@ for name,keys,sends,normal,rom in [
  ('safe-to-rom','0:0,0:1',query+[(2200,bytes.fromhex('f02224357df7'))],False,True)]:
  ram,msg=run(name,keys,sends)
  replies=[wire['decode'](m)[1].rstrip(b'\0').decode() for _,m in msg if m.startswith(b'\xf0') and not m.startswith(bytes.fromhex('f000222435'))]
- if sends:assert replies==['FM-1_922','FM-1_92210003'],(name,replies)
+ if sends:assert replies==['FM-1_922','FM-1_92210004'],(name,replies)
  callbacks=struct.unpack_from('<I',ram,sym('board_stats'))[0]
  assert (callbacks>0)==normal and ram[0x7fd80:0x7fd8f].startswith(b'usb_update_mode')==rom
  checks[name]={'callbacks':callbacks,'romMailbox':rom,'identity':replies,'flashUnchanged':True}
@@ -65,12 +65,12 @@ assert ram[sym('view')+6]==180 and ram[sym('view')]==1
 clock=sum(m==b'\xf8' for _,m in messages);assert clock>100
 assert not stats[2] and not stats[3]
 assert any(m.startswith(bytes.fromhex('f00022243501')) for _,m in messages)
-assert any(m.endswith(b'\xf7') and not m.startswith(bytes.fromhex('f000222435')) and wire['decode'](m)[1].rstrip(b'\0')==b'FM-1_92210003' for _,m in messages if m.startswith(b'\xf0'))
+assert any(m.endswith(b'\xf7') and not m.startswith(bytes.fromhex('f000222435')) and wire['decode'](m)[1].rstrip(b'\0')==b'FM-1_92210004' for _,m in messages if m.startswith(b'\xf0'))
 checks['editor-playing']={'legacyRawBytes':42,'semanticRawBytes':63,'crcVerified':True,'unknownVersionRefused':True,'bpm':180,'clockMessages':clock,'deadlineMisses':stats[2],'lateHalves':stats[3],'peakIrqUs':stats[9]/24,'flashUnchanged':True}
 if a.foundation:
  ram,messages=run('new-chip','',query,chip='uc25hq80')
  assert ram[sym('usb_flash_ok')]==1
- assert any(b'FM-1_92210003' in wire['decode'](m)[1] for _,m in messages if m.startswith(b'\xf0') and not m.startswith(bytes.fromhex('f000222435')))
+ assert any(b'FM-1_92210004' in wire['decode'](m)[1] for _,m in messages if m.startswith(b'\xf0') and not m.startswith(bytes.fromhex('f000222435')))
  checks['new-chip']={'chip':'UC25HQ80','updaterAdmitted':True,'flashUnchanged':True}
  begin=bytes([0,0,0,0,7,0,9]);setting=bytes([7,0,0x20,1,9,48]);commit=bytes([0,9])
  sends=[(1800,ed(1,1,[0])),(1900,ed(0x10,2,[0])),(2000,ed(0x20,3,begin)),

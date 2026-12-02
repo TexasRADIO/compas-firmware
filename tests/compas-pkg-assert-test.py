@@ -27,7 +27,7 @@ def main(argv):
     pack = rel.packager(Path(argv[0]))
     good, bb1 = Path(argv[1]).read_bytes(), Path(argv[2]).read_bytes()
     files = rel.ufw_files(pack, good)
-    identity = "FM-1_92210003"
+    identity = "FM-1_92210004"
     flash, loader = bytearray(files["flash.bin"]), files["ota.bin"]
     assert passes(pack, rel, good, bb1), "the good package must pass"
     assert passes(pack, rel, pack.ufw(bytes(flash), loader, identity), bb1), "a plain rebuild must pass"

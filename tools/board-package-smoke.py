@@ -42,7 +42,7 @@ def run(case):
         elif len(msg)==19:states.append((int(t),msg[9],msg[14]))
     stats=struct.unpack_from('<11I',ram,symbol('board_stats'))
     expected=0 if lang=='en' else 1
-    assert ids==['FM-1_922','FM-1_92210003'] and any(s[2] for s in states) and not states[-1][2]
+    assert ids==['FM-1_922','FM-1_92210004'] and any(s[2] for s in states) and not states[-1][2]
     assert all(s[1]==expected for s in states) and not ram[symbol('view')+14]
     assert not any(stats[2:5]) and stats[9]+240<128*544
     return {'package':package.name,'sha256':meta['sha256'],'language':lang,'chip':chip,

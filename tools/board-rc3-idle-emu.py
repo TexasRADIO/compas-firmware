@@ -57,7 +57,7 @@ def run(item):
             if message[:1]==b'\xf0' and not message.startswith(bytes.fromhex('f00022243501')):
                 cmd,body=wire['decode'](message)
                 if cmd==0x11:identities.append(body.rstrip(b'\0').decode())
-        assert identities==['FM-1_922','FM-1_92210003']*2,identities
+        assert identities==['FM-1_922','FM-1_92210004']*2,identities
     return {"idlePhase": ram[idle_at], "playing": bool(ram[view_at]),'identities':identities,
             "peakIrqUs": stats[9] / 24, "deadlineMisses": stats[2], "clips": stats[4]}
 

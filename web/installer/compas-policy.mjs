@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 import { Package, logicalImage, productOf, sha256hex, validateStockPackage } from "./fm1pkg.js";
 
-export const COMPAS_PRODUCT = "FM-1_92210003";
+export const COMPAS_PRODUCT = "FM-1_92210004";
 export const STARTING_PRODUCTS = Object.freeze([
-  "FM-1_015", "FM-1_92200105", "FM-1_92200200", "FM-1_92200201", COMPAS_PRODUCT,
+  "FM-1_015", "FM-1_92200105", "FM-1_92200200", "FM-1_92200201", "FM-1_92210003", COMPAS_PRODUCT,
 ]);
 
 export async function validateCompasPackage(bytes, expectedSHA256) {

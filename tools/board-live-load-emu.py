@@ -110,7 +110,7 @@ def run(case):
     assert v[83]==args.kumbia_level
     assert v[49]==(15 if args.layers else 0)
     assert not any(stats[2:5]) and not stats[10] and stats[9]/24<=2000
-    assert identities==['FM-1_922','FM-1_92210003'] and result['playingAt180Reports'] and len(clocks)>200
+    assert identities==['FM-1_922','FM-1_92210004'] and result['playingAt180Reports'] and len(clocks)>200
     assert result['virtualFlashUnchanged'] and len(starts)==1
     assert bool(v[0])==(name!='brake') and v[72]==(60 if name=='brake' else 100)
     assert len(stops)==(1 if name=='brake' else 0) and stats[6]==10 and stats[8]==10

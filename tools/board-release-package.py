@@ -1,25 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Make the installable Compás .fwsc with BB1's own loader and SDK files.
+"""Package Compás using the verified boot/SDK envelope from a retained Compás release.
 
-  python3 tools/board-release-package.py BSP BB1-r85.fwsc APP.xip VERSION LANG OUT_DIR [--unit-store]
+  python3 tools/board-release-package.py BSP Compas-1.3-en.fwsc APP.xip VERSION LANG OUT_DIR --unit-store
 
-Compás 1.0 is packaged exactly as BB1 2.1 is, by the same pinned packager
-(BSP tools/fm1pkg_make.py). Every part except the app comes from BB1 BAND r85's
-published package, which has installed on real FM-1s:
-
-  ota.bin       BB1's update loader, byte for byte (no Compás loader patch)
-  uboot.boot, cfg_tool.bin, cfg/eq_cfg_hw.bin
-                the SDK files exactly as BB1 shipped them, taken from its flash
-
-Before writing anything this script proves the extraction: it rebuilds BB1
-r85's flash image and package from the parts it took out of them, and both must
-match the published bytes exactly. Only then does it put the Compás app in the
-same standard layout (app slot 0x4000-0x93000) under the Compás identity.
-
-For 1.3, --unit-store requires the app to end before the A/B show at 0x91000.
-The unchanged r85 loader still rewrites 0x4000-0x93000: saved shows survive
-power-off, but are cleared by an install/update. Export the show beforehand.
+The reference must match an explicit published pin. Its flash and package must
+rebuild byte-identically before its unchanged loader/SDK parts are reused.
+The original BB1 r85 reference remains accepted for historical reproduction;
+new releases use Compás 1.3 and need no BB1 binary or emulator.
+The loader writes 0x4000-0x93000; installation clears the show journal.
 """
 import hashlib, importlib.util, json, re, struct, sys
 from pathlib import Path
@@ -29,6 +18,15 @@ BB1_R85_SHA256 = "7c3c9524d2b689fb095017a2ee2fb1c1a475a9be3182f5055faf62274d74e3
 BB1_PRODUCT = "FM-1_92200201"
 BB1_LOADER_SHA256 = "a48ee499520cb16750e2504264bd8a8cd3e13ea953bbf319537cb840eb0d2115"
 XIP_PREFIX = 0x120
+REFERENCE_PACKAGES = {
+    "c86d24df7f3613643e70fc7aa2d9ef3d10632e5bb6132084eb9b40d9d7c6bcb5": ("Compás 1.3 English", "FM-1_92210003"),
+    "338f313653664c7f2ae9b8bd2e791c4c3cda7d9566eff1146aebcda3f9486e1e": ("Compás 1.3 Spanish", "FM-1_92210003"),
+    BB1_R85_SHA256: ("BB1 BAND r85 (historical reproduction)", BB1_PRODUCT),
+}
+
+def reference_pin(raw):
+    return REFERENCE_PACKAGES.get(hashlib.sha256(raw).hexdigest())
+
 
 
 def packager(bsp):
@@ -99,19 +97,21 @@ def main(argv):
         raise SystemExit("version is letters, digits, dots; language is en or es")
     pack = packager(bsp)
     bb1 = bb1_path.read_bytes()
-    if hashlib.sha256(bb1).hexdigest() != BB1_R85_SHA256:
-        raise SystemExit("Not the pinned BB1 BAND r85 package.")
+    reference = reference_pin(bb1)
+    if reference is None:
+        raise SystemExit("Not a pinned release reference.")
+    reference_name, reference_product = reference
     files = ufw_files(pack, bb1)
     flash, loader = files["flash.bin"], files["ota.bin"]
     if hashlib.sha256(loader).hexdigest() != BB1_LOADER_SHA256:
-        raise SystemExit("BB1's loader differs from the pin.")
+        raise SystemExit("The retained release loader differs from the pin.")
     parts = sdk_parts(pack, flash)
     pack.sdk_file = lambda name: parts[name]
     # Proof: BB1's flash and package rebuild exactly from the extracted parts.
     if pack.flash_image(parts["app"], pack.KEY) != flash:
-        raise SystemExit("BB1's flash image does not rebuild from its parts.")
-    if pack.ufw(flash, loader, BB1_PRODUCT) != bb1:
-        raise SystemExit("BB1's package does not rebuild from its parts.")
+        raise SystemExit("The reference flash image does not rebuild from its parts.")
+    if pack.ufw(flash, loader, reference_product) != bb1:
+        raise SystemExit("The reference package does not rebuild from its parts.")
     xip = xip_path.read_bytes()
     if xip[:XIP_PREFIX] != b"\xFF" * XIP_PREFIX:
         raise SystemExit("Expected the linked XIP image (0x120 bytes of 0xFF, then the app).")
@@ -140,11 +140,12 @@ def main(argv):
     manifest = {"file": name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "product": identity,
                 "language": lang, "app": {"bytes": len(app), "slot": app_limit, "free": app_limit - len(app),
                 "sha256": hashlib.sha256(app).hexdigest()},
-                "loader": {"from": "BB1 BAND r85", "sha256": BB1_LOADER_SHA256},
-                "bb1RoundTrip": "flash image and package rebuilt byte-identical",
-                "protectedRegions": "head identical to BB1 r85; nothing at or above 0x93000 (BTIF, key_mac)",
-                "layout": ("standard BB1 envelope; app ends before 0x91000; A/B show at 0x91000-0x92FFF" if unit_store else
-                           "standard BB1 (app 0x4000-0x93000); no saved show on the device"),
+                "loader": {"from": reference_name, "sha256": BB1_LOADER_SHA256},
+                "reference": {"name": reference_name, "sha256": hashlib.sha256(bb1).hexdigest()},
+                "referenceRoundTrip": "flash image and package rebuilt byte-identical",
+                "protectedRegions": "head identical to pinned reference; nothing at or above 0x93000 (BTIF, key_mac)",
+                "layout": ("standard Compás envelope; app ends before 0x91000; A/B show at 0x91000-0x92FFF" if unit_store else
+                           "standard Compás (app 0x4000-0x93000); no saved show on the device"),
                 "savedShowSurvivesPowerOff": unit_store,
                 "savedShowSurvivesFirmwareUpdate": False}
     (out / f"compas-{version}-{lang}.json").write_text(json.dumps(manifest, indent=2) + "\n")

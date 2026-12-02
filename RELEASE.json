@@ -1,36 +1,59 @@
 {
   "schema": "compas-release/v1",
-  "product": "Compás",
-  "version": "1.3",
-  "promotedCandidate": "1.3-rc.4",
-  "firmwareIdentity": "FM-1_92210003",
+  "product": "Comp\u00e1s",
+  "version": "1.4",
+  "promotedCandidate": null,
+  "firmwareIdentity": "FM-1_92210004",
   "sharedEditorIncluded": true,
-  "editorBuild": 13,
+  "editorBuild": 14,
   "grooveStudies": 38,
-  "compoundMeters": ["6/8", "12/8"],
+  "compoundMeters": [
+    "6/8",
+    "12/8"
+  ],
   "editor": "https://thebigbeat.app/editor/",
   "packages": {
     "en": {
-      "file": "compas-1.3-en.fwsc",
+      "file": "compas-1.4-en.fwsc",
       "defaultLanguage": "en",
       "bytes": 610086,
-      "sha256": "c86d24df7f3613643e70fc7aa2d9ef3d10632e5bb6132084eb9b40d9d7c6bcb5",
-      "applicationSHA256": "cc163e0f141ed55a8af0afc8355dbeb517468425839b8e124a18650bc0b933d4"
+      "sha256": "baf9a9ecabe03117835293cbfeebc69cabc4977848ac579342d4e973bffc36ad",
+      "applicationSHA256": "8bd411e7ce06a0f89c97f0b39072557750f24f5792da0f5ccb3720e90428ea72"
     },
     "es": {
-      "file": "compas-1.3-es.fwsc",
+      "file": "compas-1.4-es.fwsc",
       "defaultLanguage": "es",
       "bytes": 610086,
-      "sha256": "338f313653664c7f2ae9b8bd2e791c4c3cda7d9566eff1146aebcda3f9486e1e",
-      "applicationSHA256": "50271414a9ef2c26fb2847b5f1e2ec6cc1bac58c59693a4746c5c36db3e61c5d"
+      "sha256": "68ab94cde1cab3f8cb0f5f2276c6da6f134412f7f53584e5d1380ec044f819dd",
+      "applicationSHA256": "ff0df74e21b191f2d5c7d40ad2b8c9693f5eeea6af0d78398c97cdbaf6b2ed40"
     }
   },
   "application": {
-    "bytes": 565852,
+    "bytes": 572608,
     "journalSafeLimitBytes": 577248,
-    "freeBytes": 11396,
-    "writeRange": ["0x4000", "0x93000"],
-    "stagingRange": ["0xE0000", "0xE5000"]
+    "freeBytes": 4640,
+    "writeRange": [
+      "0x4000",
+      "0x93000"
+    ],
+    "stagingRange": [
+      "0xE0000",
+      "0xE5000"
+    ],
+    "byLanguage": {
+      "en": {
+        "bytes": 572608,
+        "slot": 577248,
+        "free": 4640,
+        "sha256": "8bd411e7ce06a0f89c97f0b39072557750f24f5792da0f5ccb3720e90428ea72"
+      },
+      "es": {
+        "bytes": 572604,
+        "slot": 577248,
+        "free": 4644,
+        "sha256": "ff0df74e21b191f2d5c7d40ad2b8c9693f5eeea6af0d78398c97cdbaf6b2ed40"
+      }
+    }
   },
   "updateLoader": {
     "origin": "BB1 BAND r85",
@@ -39,10 +62,15 @@
   "persistentShows": true,
   "updateClearsShowJournal": true,
   "qualification": {
-    "nativeAudioAndRedraw": "pass",
-    "physicalEnglishAndSpanishUsbTransportClock": "pass",
+    "nativeAudioAndRedraw": "pass, both languages, final identity",
+    "packageProtectedRegions": "pass, pinned Comp\u00e1s 1.3 reference plus mutation refusals",
+    "packagedBootBothFlashChips": "pass, both languages",
+    "virtualUsb": "pass, nine cases per language",
+    "physicalEnglishAndSpanishUsbTransportClock": "pending for 1.4",
     "physicalV15RoundTripForExactCandidate": "pending",
     "physicalControlsAndSavePowerCycle": "pending",
     "analogueOutputAndPaLevel": "unmeasured"
-  }
+  },
+  "releaseStatus": "candidate-awaiting-physical-qualification",
+  "showFormat": "CPS7 / cpshow v3"
 }
