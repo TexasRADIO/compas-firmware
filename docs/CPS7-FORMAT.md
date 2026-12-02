@@ -1,8 +1,7 @@
 # CPS7 development format
 
-2 December 2026. Experimental, enabled only with `COMPAS_CPS7`. The default
-build still writes CPS4/CPS6 until playback, portable export and controls are
-integrated and qualified. Neither this document nor a passing codec test makes
+2 December 2026. Experimental, enabled only with `COMPAS_CPS7`. The default build still writes CPS4/CPS6; the offline 1.4 review
+build enables CPS7 with its playback, portable export and controls. Neither this document nor a passing codec test makes
 1.4 a release.
 
 ## Allocation and bound
@@ -120,3 +119,15 @@ NOR. Compile with `COMPAS_BOARD`, `COMPAS_EMU_STORE`, `COMPAS_UNIT_STORE` and
 migration. Each run checks all 7,923 write cut points in both directions:
 legacy-to-CPS7 and CPS7-to-CPS7, for 15,846 interrupted saves. No physical flash
 is accessed.
+## Journal preservation during recovery
+
+Boot checks both headers and outer checksums before selecting the newest usable
+record. Unknown nonblank formats, read failures, bad outer checksums and a
+semantically rejected boot candidate protect the journal from later automatic
+SAVE writes. A blank unpublished header remains reclaimable. A valid fallback
+loads as one complete show; it never merges pieces of a rejected candidate.
+
+While protection is active, SAVE reports **SAVED FOR SESSION**. The working show
+can still be played and exported, but it will not persist across power-off.
+Export before any subsequent repair or update. This integration adds no erase
+or repair gesture and does not reinterpret a newer format as an empty show.

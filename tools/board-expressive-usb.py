@@ -78,9 +78,11 @@ if a.foundation:
         (7500,ed(0x20,6,begin)),(7600,ed(0x24,7,commit)),(7700,ed(0x73,8,commit))]
  ram,messages=run('editor-validation','',sends,8200)
  replies={((m[7]<<7)|m[8]):m[6] for _,m in messages if m.startswith(bytes.fromhex('f00022243505'))}
- assert replies[2]==0x12 and replies[3]==0x30 and replies[4]==0x22 and replies[5]==0x31
+ applied=int(re.search(r'#define BB_ED_MSG_APPLIED (0x[0-9A-Fa-f]+)u',(root/'board/editor_gen.h').read_text())[1],16)
+ assert replies[2]==0x12 and replies[3]==0x30 and replies[4]==applied and replies[5]==0x31
  assert replies[6]==0x30 and replies[7]==0x30 and replies[8]==0x74
- assert ram[sym('view')+6]==96 # timed-out 120 BPM edit never applies
+ baseline_bpm=(out/'normal/ram.bin').read_bytes()[sym('view')+6]
+ assert baseline_bpm!=120 and ram[sym('view')+6]==baseline_bpm # timed-out edit never applies
  checks['editor-validation']={'timeoutRefused':True,'browserScopeAbortSettle':True,'flashUnchanged':True}
 receipt={'scope':'Pinned native emulator only; no device access or package write','imageSHA256':image_hash,'emulatorSHA256':sha(emu),'checks':checks}
 (out/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n');print(json.dumps(receipt,indent=2))

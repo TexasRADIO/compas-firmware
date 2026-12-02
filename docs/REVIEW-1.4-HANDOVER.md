@@ -17,6 +17,15 @@ Language / Idioma. Older surrounding browser utilities retain their English
 labels. The Spanish is a development draft; no personal endorsement by Quetzal
 Guerrero is claimed.
 
+## Shared-foundation pass
+
+All F01–F17 items are reconciled in `FOUNDATION-APPLICABILITY.md`, with primary
+evidence, code paths and applicability limits. This includes the full LCD setup,
+central flash admission, independent USB transport queue, immediate outgoing
+MIDI Start, Editor validation/timeout, journal preservation, compound accent
+bounds and Kumbia DRIVE continuity. The 727 page redraw now batches short
+regions within the unchanged foreground budget; no SPI clock change.
+
 ## What is implemented
 
 - The 727 recorder retains a signed offset independently of its nearest step.
@@ -35,7 +44,7 @@ Guerrero is claimed.
   form names; meter is never guessed from the title.
 - USB Editor 14 adds an explicitly negotiated read-only semantic snapshot.
   Legacy Editor 13 remains supported. Reconnect drops abandoned transactions;
-  the semantic session rejects an intervening edit to supported Editor fields.
+  both session versions reject intervening edits to supported Editor fields.
 
 See `EXPRESSIVE-CONTROLS.md`, `CPS7-FORMAT.md` and `EDITOR-14-SEMANTICS.md` for
 the exact control, storage and protocol contracts.
@@ -64,7 +73,7 @@ effects, not physical recordings or new regional source studies.
 ## Evidence in the package
 
 `MANIFEST.json` and `SHA256SUMS` bind the source, real-bank WASM, native images,
-receipts and documents. Native code pin: `4543fbf`; the final source archive may
+receipts and documents. Native code pin: `0746f9e`; the final source archive may
 include subsequent documentation/packaging-only commits. The packaging tool
 refuses native source drift in `board/`, `src/`, `web/` or the target build script.
 The final native image hashes and source commit are recorded in each language's
@@ -82,14 +91,18 @@ The final native image hashes and source commit are recorded in each language's
   frame replay and 42 stage screens. Real-bank feature-off/on comparison also
   checks 56 states per language, masking only the deliberate step-page help
   change at x4..231/y155..163: SEQ now leads to TIMING.
-- Actual Chrome exercised audio start, PLAY/STOP, offset −24, Tighten 37, flam,
-  live Spanish switching and Spanish-default boot. Screenshots are retained.
-  This is desktop Chrome evidence, not iPhone qualification.
+- The preceding expressive review exercised desktop Chrome audio start,
+  PLAY/STOP, timing controls and language switching. This foundation pass
+  reruns the real WASM browser/control tests and native screen comparisons;
+  it does not claim a fresh Chrome or iPhone listening session.
 - Native strict runs use a 128-entry take, all fifteen 727 voices, early/late
   flams, 180 BPM, high Feel, four layers and maximum effects/Kumbia settings.
-  Both languages have dry, maximum and live-edit receipts.
-- Seven virtual USB cases per language cover identity, safe/ROM entry and
-  Editor 13→14→13 snapshot/CRC negotiation alongside clock/Sideman at 180 BPM.
+  Both languages have dry, maximum, live-edit and repeated Kumbia DRIVE sweep receipts.
+- Nine virtual USB cases per language cover identity, safe/ROM entry,
+  Editor 13→14→13 snapshot/CRC negotiation alongside clock/Sideman at 180 BPM,
+  UC25HQ80 updater admission, transaction expiry and actual browser wire shapes.
+- Eight virtual journal runs per language cover two generations, reboot recall
+  and refusal to overwrite an unknown CPS8 bank, on both supported flash chips.
   These do not constitute an actual package write or physical restore cycle.
 
 Compute, transfer and complete columns retain independent maxima and can
@@ -100,14 +113,18 @@ superseded failures are retained separately to explain the redraw corrections.
 
 The published 1.3 qualification records an app of 565,852 bytes, 11,396 free,
 static RAM outside the effects pool of 25,164 bytes and a conservative linked
-stack sum of 3,112 bytes. The current English app uses 571,624 bytes (5,624
-free); Spanish uses 571,620 bytes (5,628 free). Static RAM is 26,556 bytes
+stack sum of 3,112 bytes. The current English app uses 572,608 bytes (4,640
+free); Spanish uses 572,604 bytes (4,644 free). Static RAM is 26,572 bytes
 outside the unchanged 162,240-byte
-effects pool, and linked foreground 2,736 + audio/IRQ 436 = 3,172 bytes.
+effects pool, and linked foreground 2,740 + audio/IRQ 436 = 3,176 bytes.
+Across the eight accepted audio/display runs, peak IRQ is 1,870.167 µs,
+with no missed/late callbacks, clipping or safety shedding. Worst R3 is
+118.630 ms; worst foreground paint pass is 19.942 ms. Both have narrow
+margins against their unchanged 120/20 ms limits.
 The retained EN/ES resource receipts
 are authoritative if a later build changes these figures.
 
-Budget details: data+bss 23,640/73,728 bytes; RAM-resident code 2,840/24,576;
+Budget details: data+bss 23,656/73,728 bytes; RAM-resident code 2,840/24,576;
 effects pool 162,240/368,640. The conservative combined stack is below the
 7,936-byte supervisor reservation; user stack has 24,320 bytes. Runtime supervisor
 watermark is an observation of that stack, not a substitute for linked bounds.
@@ -145,7 +162,9 @@ Native: add `COMP_JIELI`, `COMP_BSP=$PWD/release-inputs/felucca`, `COMP_USB=1`,
 `COMP_EMU_STORE=1`, `COMP_RELEASE=1`, and `COMPAS_LANG_DEFAULT=0` or 1. Run
 `sh tools/board-target.sh`. The fixture build/run command is retained in
 `DEVELOPMENT-STATE.md`. Run `tools/board-expressive-emu.py` for dry/maximum/edit,
-then `tools/board-expressive-usb.py`. Every run needs a fresh output directory.
+then `tools/board-expressive-usb.py --foundation` and
+`tools/board-foundation-store.py`. Add the `drive` audio case for this foundation
+pass, and package with `tools/expressive-package.py --foundation`. Every run needs a fresh output directory.
 Retain one language before rebuilding the other; do not compare receipts to
 an overwritten image.
 

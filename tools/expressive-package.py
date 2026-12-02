@@ -1,30 +1,33 @@
 """Create the offline 1.4 review delivery only from matching, passing receipts."""
 import argparse,base64,hashlib,json,shutil,subprocess,zipfile
 from pathlib import Path
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('output',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('output',type=Path);p.add_argument('--foundation',action='store_true');a=p.parse_args()
+prefix='foundation-qualified' if a.foundation else 'native-qualified'
 root=Path(__file__).resolve().parents[1];build=root/'build';out=a.output.resolve()
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def read(p):return json.loads(p.read_text())
 def git(*args):return subprocess.check_output(['git',*args],cwd=root,text=True).strip()
 assert not git('status','--porcelain'),'Commit source and handover before packaging'
 assert not out.exists(),'Use a fresh delivery directory'
-resources={lang:read(build/f'native-qualified-{lang}/resources.json') for lang in ['en','es']}
+resources={lang:read(build/f'{prefix}-{lang}/resources.json') for lang in ['en','es']}
 checks={}
 for lang,r in resources.items():
  assert not git('diff',r['nativeSourceCommit'],'HEAD','--','board','src','web','tools/board-target.sh')
  checks[lang]={}
- for case in ['maximum','edit','dry','usb']:
-  c=read(build/f'native-qualified-{lang}-{case}/receipt.json');assert c['imageSHA256']==r['xipSHA256']
-  if case!='usb':
+ for case in ['maximum','edit','dry','usb']+(['drive','store'] if a.foundation else []):
+  c=read(build/f'{prefix}-{lang}-{case}/receipt.json');assert c['imageSHA256']==r['xipSHA256']
+  if case not in ['usb','store']:
+   if a.foundation:assert c['language']==(lang=='es')
    assert c['displayPassed'] and c['flashUnchanged'] and c['maxPaintPassMs']<=20 and c['peakIrqUs']<=2000
    assert not any(c[k] for k in ['deadlineMisses','lateHalves','shedBlocks'])
    if case!='dry':assert c['clips']==0
-  else:assert len(c['checks'])==7 and c['checks']['editor-playing']['crcVerified']
+  elif case=='usb':assert len(c['checks'])==(9 if a.foundation else 7) and c['checks']['editor-playing']['crcVerified']
+  else:assert all(c['checks'][chip]['futureJournalPreserved'] and c['checks'][chip]['rebootRecall'] for chip in ['p25q80','uc25hq80'])
   checks[lang][case]=c
-assert 'STAND-IN check passed' in (build/'expressive-tests-final.log').read_text()
-assert '15846 byte cuts' in (build/'cps7-real-final.log').read_text()
+assert 'STAND-IN check passed' in (build/('foundation-tests.log' if a.foundation else 'expressive-tests-final.log')).read_text()
+assert '15846 byte cuts' in (build/('foundation-host.log' if a.foundation else 'cps7-real-final.log')).read_text()
 assert all(not r['changed'] for r in read(build/'expressive-pixel-parity.json').values())
-assert '38 grooves: complete DMA audio identical' in (build/'expressive-audio-parity-final.log').read_text()
+assert '38 grooves: complete DMA audio identical' in (build/('foundation-audio-parity.log' if a.foundation else 'expressive-audio-parity-final.log')).read_text()
 wasm=build/'board/browser-board.wasm'
 assert read(build/'expressive-listening/RECEIPT.json')['wasmSHA256']==sha(wasm)
 encoded=base64.b64encode(wasm.read_bytes()).decode()
@@ -37,32 +40,48 @@ def copy(src,dest):
  else:shutil.copy2(src,dest)
 for lang in ['en','es']:
  copy(build/f'Compas-1.4-Review-{lang}.html',out/f'player/Compas-1.4-Review-{lang}.html')
- copy(build/f'native-qualified-{lang}',out/f'native/{lang}')
- for case in checks[lang]:copy(build/f'native-qualified-{lang}-{case}',out/f'evidence/{lang}/{case}')
+ copy(build/f'{prefix}-{lang}',out/f'native/{lang}')
+ for case in checks[lang]:copy(build/f'{prefix}-{lang}-{case}',out/f'evidence/{lang}/{case}')
 copy(build/'board/browser-board.wasm',out/'player/browser-board.wasm')
 copy(build/'expressive-listening',out/'listening')
-for name in ['cps7-real-final.log','expressive-tests-final.log','expressive-real-board-final.log',
+host_files=['cps7-real-final.log','expressive-tests-final.log','expressive-real-board-final.log',
  'expressive-audio-parity-final.log','expressive-pixel-parity.json','expressive-pixel-parity.log','expressive-browser-build.log',
- 'expressive-browser-final.log','expressive-screen-final.log','expressive-conductor-final.log']:
+ 'expressive-browser-final.log','expressive-screen-final.log','expressive-conductor-final.log']
+if a.foundation:
+ host_files=['foundation-host.log','foundation-tests.log','foundation-real-board.log',
+  'foundation-audio-parity.log','expressive-pixel-parity.json','foundation-pixel-parity.log',
+  'foundation-browser-build.log','foundation-expressive-browser.log','foundation-expressive-screen.log',
+  'foundation-expressive-conductor.log','foundation-kumbia-kit.log','foundation-kumbia-level.log',
+  'foundation-listening.log','foundation-target-en.log','foundation-target-es.log']
+for name in host_files:
  copy(build/name,out/f'evidence/host/{name}')
-for name in ['compas-14-browser-es-boot.png','compas-14-browser-es-controls.png',
- 'timing-panel-en.ppm','timing-panel-es.ppm']:
+screen_files=['timing-panel-en.ppm','timing-panel-es.ppm']
+if not a.foundation:screen_files+=['compas-14-browser-es-boot.png','compas-14-browser-es-controls.png']
+for name in screen_files:
  copy(build/name,out/f'screens/{name}')
 for name in ['COMPAS-1.4-EXPRESSIVE-PROPOSAL.md','EXPRESSIVE-CONTROLS.md','CPS7-FORMAT.md','EDITOR-14-SEMANTICS.md','REVIEW-1.4-HANDOVER.md']:
  copy(root/'docs'/name,out/'docs'/name)
 for name in ['LICENSING.md','LICENSE','BUILDING.md','DEVELOPMENT-STATE.md']:copy(root/name,out/'docs'/name)
+if a.foundation:
+ copy(root/'docs/FOUNDATION-APPLICABILITY.md',out/'docs/FOUNDATION-APPLICABILITY.md')
+ copy(root/'research/foundation-20261202',out/'research/foundation-20261202')
 # Rejected development receipts remain visible; do not confuse them with the
 # final pin. They explain the redraw fixes without shipping every scratch dump.
 for name in ['native-initial-maximum','native-final-es-maximum','native-header-es-maximum','native-ready-es-maximum']:
  src=build/name/'receipt.json'
  if src.exists():copy(src,out/f'evidence/superseded/{name}.json')
+if a.foundation:
+ for case in ['maximum','edit']:
+  copy(build/f'foundation-before-batching-en-{case}/receipt.json',out/f'evidence/superseded/foundation-before-batching-en-{case}.json')
+ for name in ['receipt.json','trace.json']:
+  copy(build/'foundation-trace-en-edit'/name,out/f'evidence/superseded/foundation-trace-{name}')
 source=out/'source';source.mkdir()
 subprocess.run(['git','archive','--format=tar.gz','--prefix=compas-1.4/','-o',str(source/'compas-1.4-source.tar.gz'),'HEAD'],cwd=root,check=True)
 subprocess.run(['git','bundle','create',str(source/'compas-1.4-source.bundle'),'HEAD'],cwd=root,check=True)
 (source/'commits.txt').write_text(git('log','--oneline','71a671a..HEAD')+'\n')
 aggregate={}
 for lang in ['en','es']:
- runs=[checks[lang][c] for c in ['maximum','edit','dry']]
+ runs=[checks[lang][c] for c in ['maximum','edit','dry']+(['drive'] if a.foundation else [])]
  aggregate[lang]={'peakIrqUs':max(r['peakIrqUs'] for r in runs),'maxPaintPassMs':max(r['maxPaintPassMs'] for r in runs),
   'display':{gate:{key:max(r['display'][gate][key] for r in runs) for key in ['computeMs','transferMs','completeMs','pixels']} for gate in ['R1','R2','R3']}}
 manifest={'status':'OFFLINE REVIEW ONLY — not released or installed','sourceCommit':git('rev-parse','HEAD'),
@@ -70,6 +89,7 @@ manifest={'status':'OFFLINE REVIEW ONLY — not released or installed','sourceCo
  'resources':resources,'measuredMaxima':aggregate,'browserWasmSHA256':sha(out/'player/browser-board.wasm'),
  'measurementScope':'Pinned fm1-live 0.5.1 FM1_STRICT native emulator; compute/transfer/complete maxima may belong to different updates and overlap',
  'physicalDeviceTouched':False,'publicationPerformed':False,'installablePackageIncluded':False,
+ 'sharedFoundation':{'included':a.foundation,'ledger':'docs/FOUNDATION-APPLICABILITY.md' if a.foundation else None},
  'features':['recorded 727 offsets','reversible Tighten','fixed grace-stroke flams','bounded CPS7 persistence','v3 portable shows','bilingual timing UI','opt-in Editor14 semantic state'],
  'limits':['128 edited hits across the whole show','727 timing supports 16/32 steps; compound arrangement role editing remains 24/48','fixed 16ms/55% grace','no external-clock follower or SPP seeking','public website Editor unchanged','physical/audio-interface/musician qualification not performed'],
  'files':{str(f.relative_to(out)):{'bytes':f.stat().st_size,'sha256':sha(f)} for f in sorted(out.rglob('*')) if f.is_file()}}

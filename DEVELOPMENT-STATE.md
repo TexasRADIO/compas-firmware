@@ -9,7 +9,46 @@ Branch: `loudoun-hq/compas-expressive-20261202`.
 Base: public main `71a671a`, following 1.3 release `c89ab66a`.
 Initial foundation: `bc00801`. Consult git log for subsequent checkpoint pins.
 
-## Final review checkpoint, 2 December 2026
+## Shared-foundation review checkpoint, 2 December 2026
+
+Joe subsequently authorized all applicable F01–F17 fixes. Native code pin is
+`0746f9e8377cc7b6393e4185714e062b3646613f`; later commits contain test-harness,
+documentation and delivery changes. Read `docs/FOUNDATION-APPLICABILITY.md` for
+all seventeen dispositions and primary-source pins. `board/lcd.c` is the exact
+Felucca v1.8.4 overlay; the existing BSP remains pinned.
+
+Both real-bank language builds pass maximum, dry, live-edit and repeated DRIVE
+sweep native runs, nine virtual USB cases and eight journal runs (four per chip).
+EN app 572,608 / 4,640 free; ES 572,604 / 4,644 free. RAM outside effects pool
+26,572 bytes; pool 162,240 bytes; linked foreground 2,740 + IRQ 436 = 3,176.
+Peak IRQ 1,870.167 µs / 2,901.333 deadline, zero misses/late/clips/shedding.
+R1 max complete 10.846 ms, R2 28.429 ms, R3 118.630 ms; foreground pass 19.942 ms.
+The last two margins remain narrow. Evidence: `build/foundation-qualified-*`.
+
+The first live-edit run exceeded R3 at 120.742 ms. Diagnostic tracing identified
+the full 727 step-page redraw (57,600 pixels, no duplicate transfer). Allowing
+short end-of-region stripes to share a pass fixed it without raising SPI or
+relaxing either budget. The rejected and diagnostic receipts remain in the
+review package; bulky superseded scratch output can be disposed of.
+
+Full baseline tests, 56 EN/ES golden states, 42 stage states, all 38 grooves'
+neutral DMA parity, real-bank pixel comparisons, seventeen real-bank browser
+checks and 15,846 simulated NOR cut points pass. Protected-journal SAVE stays
+session-only and exportable. Unknown formats and rejected candidates are not
+erased. Existing browser Editor scope/transaction wire forms remain supported.
+
+Docker temporarily failed due to the Mac's internal disk filling. Joe authorized
+cleanup, then clarified that old build copies should be disposed of on Orange
+Base too, retaining latest working builds and one archive per released version.
+The cleanup audit/receipts are separate from product source and preserve unique
+source/research, toolchains, recovery inputs and active work. No hardware access,
+FWSC packaging, publication or new release tag occurred in this pass.
+
+Delivery: `Compas-1.4-Foundation-Review-20261202`, generated with
+`tools/expressive-package.py --foundation` after the documentation commit.
+Exact final source/archive hashes belong to its manifest and SHA256SUMS.
+
+## Earlier expressive review checkpoint, 2 December 2026
 
 Native code is pinned at `4543fbf9976288f9d996a765c9d2cddbb53f7ba0`.
 Both languages pass dry, maximum-load and live-edit strict emulator runs plus

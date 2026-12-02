@@ -44,7 +44,8 @@ Hanan samples, provenance, CPS7 encoding and musical studies are retained.
 
 Run `sh tools/foundation-check.sh` after real-bank generation, then full
 `make test`, real-bank board/browser regressions, unchanged-audio/pixel checks,
-both official native language builds and strict dry/maximum/live-edit/USB runs.
+both official native language builds and strict dry/maximum/live-edit/DRIVE/USB runs.
+Both supported flash chips receive virtual save, reboot and protected-format tests.
 New pins and measurements belong in the delivery manifest, not copied from the
 earlier package. Hardware, analogue output and musician qualification remain
 distinct. No device operations or publication are part of this pass.

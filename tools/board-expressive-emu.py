@@ -8,7 +8,7 @@ from pathlib import Path
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('emulator',type=Path)
-p.add_argument('--case',choices=('dry','maximum','edit'),default='maximum')
+p.add_argument('--case',choices=('dry','maximum','edit','drive'),default='maximum')
 p.add_argument('--out',type=Path,required=True)
 a=p.parse_args();root=Path(__file__).resolve().parents[1];board=root/'build/board'
 emu=a.emulator.resolve();sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
@@ -33,6 +33,10 @@ if a.case=='edit':
     keys += [f'{19030+i*100}:e5:+1' for i in range(50)]
     keys += [f'{19060+i*300}:e3:+1' for i in range(16)]
     keys+=tap(24500,3)
+if a.case=='drive':
+    keys+=['18500:e0:+1'] # 727 -> Kumbia; the underlying rack keeps playing
+    keys += [f'{19000+i*120}:e2:{-100 if i%2==0 else 100}' for i in range(31)]
+    keys+=['25500:e2:-100'] # settled endpoint after the rapid quadrature bursts
 keys=sorted(keys,key=lambda k:int(k.split(':',1)[0]));script=','.join(keys)
 (out/'panel.txt').write_text(script+'\n')
 env={k:v for k,v in os.environ.items() if not k.startswith('FM1_')}
@@ -50,6 +54,7 @@ fx=list(ram[symbol('fx')+fx_size-12:symbol('fx')+fx_size-7])
 d=struct.unpack_from('<12I',ram,symbol('compas_display_stats'))
 receipt={'scope':'FM1_STRICT instruction-timed emulator, no physical device',
  'case':a.case,'emulatorSHA256':sha(emu),'imageSHA256':image_hash,
+ 'language':ram[symbol('panel_lang')],'page':ram[symbol('panel')],
  'fixtureSHA256':hashlib.sha256(seed).hexdigest(),'panelSHA256':hashlib.sha256(script.encode()).hexdigest(),
  'playing':bool(v[0]),'bpm':v[6],'feel':v[7],'master':v[12],'rackMode':v[68],
  'kumbiaMode':v[78],'takeCount':take[1],'tighten':take[2],'fx':fx,
@@ -76,5 +81,6 @@ assert stats[0]>1000 and not stats[2] and not stats[3] and not stats[10]
 assert stats[9]/24<=2000,'2 ms review headroom exceeded; retain receipt and profile'
 assert fx==([0,0,2,0,35] if a.case=='dry' else [100,100,5,100,90]),fx
 if a.case!='dry':assert not stats[4] and receipt['kumbiaMode']==1
+if a.case=='drive':assert ram[symbol('panel')]==7 and v[79]==0 and not ram[symbol('kumbia_drive_live')]
 assert receipt['displayPassed'],'Display budget exceeded; retain receipt and trace'
 assert receipt['maxPaintPassMs']<=20,'Foreground paint pass exceeded 20 ms'
