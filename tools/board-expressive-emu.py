@@ -62,6 +62,12 @@ receipt={'scope':'FM1_STRICT instruction-timed emulator, no physical device',
                  0<d[6]<=960000 and 0<d[8]<=960000 and 0<d[10]<=2880000 and 0<d[11]<=57600,
  'display':{key:{'computeMs':d[i]/24000,'transferMs':d[i+1]/24000,
                  'completeMs':d[i+2]/24000,'pixels':d[i+3]} for key,i in [('R1',0),('R2',4),('R3',8)]}}
+if re.search(r'\scompas_display_r3_meta$',sections,re.M):
+    meta=struct.unpack_from('<4I',ram,symbol('compas_display_r3_meta'))
+    regions=struct.unpack_from('<32I',ram,symbol('compas_display_r3_regions'))
+    receipt['trace']={'r3StartMs':meta[0]/24000,'r3EndMs':meta[1]/24000,
+                      'page':meta[2],'playing':bool(meta[3]),
+                      'regions':{str(i):n for i,n in enumerate(regions) if n}}
 (out/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n');print(json.dumps(receipt,indent=2))
 assert receipt['playing'] and receipt['bpm']==180 and receipt['master']==100
 assert receipt['takeCount']==128 and receipt['flashUnchanged']

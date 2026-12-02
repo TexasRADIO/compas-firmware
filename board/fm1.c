@@ -461,7 +461,7 @@ void fm1_cstart(void)
              * when the input/MASTER pass batches full-frame stripes. */
             if(paint_kind==3 && measurement==3 && jobs && stripes<
 #ifdef COMPAS_CPS7
-               3u
+               4u
 #else
                2u
 #endif
@@ -472,7 +472,9 @@ void fm1_cstart(void)
         } while(jobs && ((paint_kind==1 && measurement==1) ||
                  (paint_kind==3 && measurement==3 &&
 #ifdef COMPAS_CPS7
-                  stripes<3u && fm1_ticks()-paint_started<320000u
+                  /* Short end-of-region stripes can share a pass. The
+                   * elapsed cap, not four full stripes, bounds the batch. */
+                  stripes<4u && fm1_ticks()-paint_started<320000u
 #else
                   stripes<2u && fm1_ticks()-paint_started<240000u
 #endif
