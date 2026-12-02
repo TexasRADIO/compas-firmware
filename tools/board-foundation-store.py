@@ -30,7 +30,7 @@ for chip in ['p25q80','uc25hq80']:
  future=bytearray(second);future[0x92000:0x92004]=b'CPS8'
  kept,ram=run(chip,'future-save-refused',bytes(future),keys)
  assert kept==future and ram[sym('view')+7]==one[1][27]+1
- assert ram[sym('view')+13]==11 # existing SAVED FOR SESSION result
+ assert ram[sym('result')]==11 # existing SAVED FOR SESSION result
  checks[chip]={'generations':[1,2],'rebootRecall':True,'futureJournalPreserved':True,'outsideJournalUnchanged':True}
 r={'scope':'Native emulator virtual NOR only','imageSHA256':sha(image),'emulatorSHA256':sha(a.emulator),'checks':checks}
 (out/'receipt.json').write_text(json.dumps(r,indent=2)+'\n');print(json.dumps(r,indent=2))

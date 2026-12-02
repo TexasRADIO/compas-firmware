@@ -86,7 +86,11 @@ void store_boot(void)
     for(unsigned attempt=0;attempt<2;++attempt) {
         unsigned copy=first^attempt,size=sizes[copy];
         const Record *record=&records[copy];
-        if(!size || store_read(address(copy)+STORE_PAGE,payload,size) ||
+        if(!size)continue;
+        /* A candidate stays protected until all of its owners accept it,
+         * including semantic validation behind a valid outer checksum. */
+        protected_copies|=1u<<copy;
+        if(store_read(address(copy)+STORE_PAGE,payload,size) ||
            checksum(record->generation,size)!=record->crc) continue;
         unsigned legacy=legacy_record(record),set_bytes=legacy?BOARD_SET_V1_BYTES:BOARD_SET_BYTES;
         board_init();
@@ -114,6 +118,7 @@ void store_boot(void)
         if(record->magic==KIT_MAGIC && !board_kumbia_level_set(payload[STORE_SHOW_BYTES+KUMBIA_SETTINGS])) continue;
         if(record->magic==KIT_V1_MAGIC && !board_kumbia_restore(payload+STORE_SHOW_V1_BYTES)) continue;
 #endif
+        protected_copies&=~(1u<<copy);
         current=copy;generation=record->generation;
         return;
     }

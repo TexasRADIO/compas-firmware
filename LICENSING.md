@@ -63,3 +63,10 @@ original licence, and the original authors are credited here:
 
 M-VAVE, FM-1, Roland and TR-727 are trademarks of their respective owners.
 Compás is an independent project, not affiliated with or endorsed by them.
+
+## Shared-foundation LCD overlay
+
+`board/lcd.c` is the unmodified Felucca v1.8.4 LCD driver (git blob
+`47fcb191ed697ffd5747366c432797d3900befdd`), copyright Leo Kuroshita (@kurogedelic), Hügelton Instruments,
+under its retained GPL-3.0 notice. The remaining BSP stays at its existing pin.
+See `research/foundation-20261202/PROVENANCE.json` for source and hashes.
