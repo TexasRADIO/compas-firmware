@@ -1,13 +1,16 @@
 // Kumbia level occupies the former snapshot padding after its four controls.
-const kitFromSnapshot=bytes=>bytes.length===140 ? Array.from(bytes.subarray(99,104)) : undefined;
+const kitFromSnapshot=bytes=>(bytes.length===140 || (bytes.length===148 &&
+  new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(140,true)===0x31545043)) ?
+  Array.from(bytes.subarray(99,104)) : undefined;
 
 class BoardAudio {
-  constructor({module, preparedSet, preparedRhythms, preparedTiming, standbySong, startupHanan, kitSettings}, rate, publish) {
+  constructor({module, preparedSet, preparedRhythms, preparedTiming, standbySong, startupHanan, kitSettings, language=0}, rate, publish) {
     this.rate=rate;
     this.publish=publish;
     this.module=module;
     this.master=0;
     this.kitSettings=kitSettings;
+    this.language=language===1?1:0;
     this.use(this.newBoard(preparedSet,preparedRhythms,startupHanan,preparedTiming));
     if(standbySong) this.board.bench_cue(standbySong);
     this.frames=0;
@@ -20,6 +23,8 @@ class BoardAudio {
       this.pendingRhythm=m;
     } else if (m.loadSet) {
       this.pendingSet={payload:m.loadSet,rhythms:m.loadRhythms,timing:m.loadTiming};
+    } else if(m.language!==undefined) {
+      if(m.language===0 || m.language===1) {this.language=m.language;this.board.bench_lang(this.language);}
     } else if(m.timingCommand) {
       const result=this.board.bench_timing_command?.(...m.timingCommand)??4;
       if(result)this.publish({timingResult:result});
@@ -50,6 +55,7 @@ class BoardAudio {
       new Uint8Array(board.memory.buffer,board.bench_timing_buffer(),timing.length).set(timing);
     }
     if (!board.bench_boot(Number(Boolean(payload))|(rhythms?2:0)|(hanan?4:0)|(timing?8:0))) throw Error('Invalid prepared set.');
+    board.bench_lang(this.language);
     if(this.kitSettings) {
       board.bench_kit_restore?.(...this.kitSettings.slice(0,4));
       board.bench_kit_level?.(this.kitSettings[4]??100);
@@ -165,7 +171,9 @@ class BoardAudio {
       this.board.bench_read_view();
       if(this.board.bench_take) {
         const take=new Uint8Array(this.board.memory.buffer,this.board.bench_take(),this.board.bench_timing_size()).slice();
-        this.publish({take,takeState:this.board.bench_timing_state()},[take.buffer]);
+        const takeState=this.board.bench_timing_state();this.language=takeState>>>26&1;
+        const conductor=this.board.bench_conductor?new Uint8Array(this.board.memory.buffer,this.board.bench_conductor(),18).slice():undefined;
+        this.publish({take,takeState,conductor},conductor?[take.buffer,conductor.buffer]:[take.buffer]);
       }
       const state=new Uint8Array(this.board.memory.buffer,this.board.bench_snapshot(),
                                  this.board.bench_snapshot_size()).slice();

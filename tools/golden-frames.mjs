@@ -95,6 +95,11 @@ const argv=process.argv.slice(2);
 const pngDir=argv.includes('--png')?argv[argv.indexOf('--png')+1]:null;
 // --lang es: the same states with the screen in Spanish (tests/golden-frames-es.json).
 const lang=argv.includes('--lang')?{es:1}[argv[argv.indexOf('--lang')+1]]:0;
+function frameHash(frame,key) {
+  if(argv.includes('--mask-timing-hint') && key==='groove/727-steps')
+    for(let y=155;y<164;y++)frame.fill(0,y*240+4,y*240+232);
+  return createHash('sha256').update(Buffer.from(frame.buffer)).digest('hex');
+}
 if(argv.includes('--lang') && !lang) throw new Error('--lang takes es');
 if(pngDir) mkdirSync(pngDir,{recursive:true});
 for(const [setName,songs] of Object.entries(sets))
@@ -105,7 +110,7 @@ for(const [setName,songs] of Object.entries(sets))
     const frame=s.frame();
     const key=`${setName}/${name}`;
     traces.push(`${key} ${packTrace(trace)}`);
-    results[key]=createHash('sha256').update(Buffer.from(frame.buffer)).digest('hex');
+    results[key]=frameHash(frame,key);
     if(pngDir) writeFileSync(`${pngDir}/${setName}-${name}.png`,png(frame));
   }
 for(const [setName,table] of [['groove',extra],['score',extraScore]])
@@ -113,10 +118,11 @@ for(const [setName,table] of [['groove',extra],['score',extraScore]])
     const trace=[]; const s=bench(songs??sets[setName],{live:true,trace,lang}); run(s);
     const frame=s.frame(), key=`${setName}/${name}`;
     traces.push(`${key} ${packTrace(trace)}`);
-    results[key]=createHash('sha256').update(Buffer.from(frame.buffer)).digest('hex');
+    results[key]=frameHash(frame,key);
     if(pngDir) writeFileSync(`${pngDir}/${setName}-${name}.png`,png(frame));
   }
-const out=new URL(lang?'../tests/golden-frames-es.json':'../tests/golden-frames.json',import.meta.url);
+const out=argv.includes('--output')?argv[argv.indexOf('--output')+1]:
+  new URL(lang?'../tests/golden-frames-es.json':'../tests/golden-frames.json',import.meta.url);
 // The native replay input (generated; tools/golden-host.mjs consumes it). English only.
 mkdirSync(new URL('../build/',import.meta.url),{recursive:true});
 if(!lang) writeFileSync(new URL('../build/golden-trace.txt',import.meta.url),traces.join('\n')+'\n');

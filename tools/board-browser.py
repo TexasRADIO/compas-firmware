@@ -28,7 +28,7 @@ if hanan:
     exports.extend(("kit_restore", "kit_level"))
 expressive = os.environ.get("COMPAS_CPS7") == "1"
 if expressive:
-    exports.extend(("timing_buffer", "timing_size", "take", "timing_command", "timing_state"))
+    exports.extend(("timing_buffer", "timing_size", "take", "timing_command", "timing_state", "conductor"))
 subprocess.run([clang,"--target=wasm32","-fuse-ld=lld","-Oz","-std=c11","-Wall","-Wextra","-Werror",
                 "-Wno-unused-function","-ffreestanding","-fno-builtin","-nostdlib","-DCOMPAS_BOARD","-DCOMPAS_EMU_STORE",
                 *(["-DCOMPAS_HANAN"] if hanan else []),
@@ -45,6 +45,7 @@ script = ("const module=await WebAssembly.compile(Uint8Array.from(atob('"+encode
           "'),c=>c.charCodeAt(0)));\nconst embeddedWorkletURL='data:text/javascript;base64,"+
           encoded(worklet)+"';\n"+
           audio_renderer + (root/"web/board-bench.mjs").read_text())
+script = (root/"web/conductor-state.mjs").read_text().replace("export {conductorState};", "") + script
 validator = (root/"web/set-format.mjs").read_text().replace("export {normalizeSet};", "")
 packer = (root/"web/set-payload.mjs").read_text().split("\n", 1)[1].replace("export {preparedPayload};", "")
 # The show importer has its own crc32. Module scripts reject duplicate helper
@@ -128,6 +129,10 @@ for key, name, _, filename in profiles:
                   'The factory data retain their <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> licence.</p>\n')
         page = page.replace('<fieldset><legend>Your 727 rhythms</legend>', credit + '<fieldset><legend>Your 727 rhythms</legend>')
     (root/"build"/filename).write_text(page)
+    if expressive and key == "factory":
+        for language, code in ((0, "en"), (1, "es")):
+            (root/"build"/f"Compas-1.4-Review-{code}.html").write_text(
+                page.replace("const startupSet=", f"const startupLanguage={language};\nconst startupSet=", 1))
     if hanan and key == "factory":
         standalone = page.replace("<title>Compás · Sonidero board bench</title>", "<title>Compás · Kumbia Kit</title>")
         standalone = standalone.replace("<h1>Compás · Sonidero</h1>", "<h1>Compás · Kumbia Kit</h1>")

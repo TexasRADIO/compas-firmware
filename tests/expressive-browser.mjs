@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {showPayload,serializeShow,reorderShow,showSongSlots} from '../web/show-format.mjs';
 import {showToText} from '../web/show-text.mjs';
+import {conductorState} from '../web/conductor-state.mjs';
 const module=await WebAssembly.compile(readFileSync('build/board/browser-board.wasm'));
 const {BoardAudio}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync('web/board-audio.mjs','utf8')+'\nexport {BoardAudio};').toString('base64'));
 const messages=[];
 const owner=new BoardAudio({module},48000,message=>messages.push(message));
 const block=()=>owner.render([new Float32Array(128),new Float32Array(128)]);
 block();
+assert.equal(conductorState(messages.findLast(m=>m.conductor).conductor).meter,'4/4');
+owner.receive({language:1});block();
+assert.equal(messages.findLast(m=>m.take).takeState>>>26&1,1);
 const command=(...timingCommand)=>{owner.receive({timingCommand});block();};
 command(3,14,0);command(4,14,1);command(1,1,24);command(2,1,1);command(0,37,0);
 let active=messages.filter(m=>m.take).at(-1).take;
@@ -24,9 +28,11 @@ owner.receive({rhythmAction:'export'});block();
 assert.equal(messages.findLast(m=>m.rhythmResult!==undefined).rhythmResult,5);
 
 const clone=new BoardAudio({module,preparedSet:restored.payload,preparedRhythms:restored.rhythms,
-                            preparedTiming:restored.timing},48000,()=>{});
+                            preparedTiming:restored.timing,language:1},48000,()=>{});
 clone.render([new Float32Array(128),new Float32Array(128)]);
 assert.deepEqual(new Uint8Array(clone.board.memory.buffer,clone.board.bench_take(),402),active);
+assert.equal(clone.board.bench_timing_state()>>>26&1,1);
+assert.equal(clone.kitSettings.length,5,'CPT1 preserves the complete Kumbia settings snapshot');
 
 // Ordering must move offsets, flams and Tighten together with the song.
 const order=showSongSlots(restored.payload);[order[0],order[3]]=[order[3],order[0]];

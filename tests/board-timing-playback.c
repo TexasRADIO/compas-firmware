@@ -38,6 +38,40 @@ int main(void)
     put(BOARD_SEQ_STEP,0,1);put(BOARD_SEQ_STEP,1,1);
     frames=hits=0;put(CP_START,0,0);until(at(120,2,0));
     assert(hits==3 && trace[0].sound==0 && trace[1].sound==1 && trace[2].sound==14);
+    /* Disabling a layer clears an already scheduled late hit. Re-enabling
+     * cannot replay it in the wrong step; it returns at the next loop. */
+    setup(120,1,24,0,0);until(at(120,1,0)+100);
+    put(BOARD_SEQ_ENABLE,0,0);until(at(120,2,0));assert(!hits);
+    put(BOARD_SEQ_ENABLE,1,0);until(at(120,34,0));
+    assert(hits==1 && trace[0].frame==at(120,33,24));
+
+    /* Cancelling a song cue before look-ahead is due retains the early hit. */
+    setup(120,0,-24,0,0);until(at(120,29,0));
+    put(BOARD_GROOVE_CUE,1,0);put(BOARD_GROOVE_CUE,0,0);
+    until(at(120,33,0));assert(hits==2 && trace[1].frame==at(120,32,-24));
+    /* A committed cue suppresses the old take's early downbeat. */
+    setup(120,0,-24,0,0);until(at(120,29,0));
+    put(BOARD_GROOVE_CUE,1,0);until(at(120,33,0));
+    assert(hits==1 && cp_status(CP_STUDY_ID)==1);
+    /* If the cue is cancelled after its look-ahead was suppressed, the
+     * downbeat is clamped once rather than inventing an already-past hit. */
+    setup(120,0,-24,0,0);until(at(120,29,0));
+    put(BOARD_GROOVE_CUE,1,0);until(at(120,32,-8));
+    put(BOARD_GROOVE_CUE,0,0);until(at(120,33,0));
+    assert(hits==2 && trace[1].frame==at(120,32,0));
+
+    /* A performed late-bar hit belongs to step zero of the next loop. */
+    board_init();put(BOARD_GROOVE_CUE,0,0);put(CP_BPM,120,0);
+    put(BOARD_SEQ_SELECT,14,0);put(BOARD_REC,15,0);
+    frames=hits=0;put(CP_START,0,0);until(at(120,31,72));
+    put(BOARD_RACK,14,100);
+    uint8_t take[CPS7_TIMING_BYTES];board_take_export(take);
+    assert(take[1]==1);
+    uint32_t word=cps7_timing_word(take,0);
+    assert((word&8191u)==14u*32u && (word>>13&127u)>=23 && (word>>13&127u)<=25);
+    put(CP_STOP,0,0);put(BOARD_SAVE,3,0);put(BOARD_CUE,0,0);put(BOARD_CUE,3,0);
+    board_take_export(take);assert(cps7_timing_word(take,0)==word);
     puts("Playback timing: exact early/late/tightened hits, main-on-grid flams, first-start policy, bar wrap and voice ordering pass at 60/120/180 BPM.");
+    puts("Live boundaries: layer off/on, early and late cue cancellation, committed cue suppression and recorded loop-wrap recall pass.");
     return 0;
 }

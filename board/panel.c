@@ -673,6 +673,32 @@ void panel_input(Panel *panel,uint32_t buttons,uint32_t keys,const int32_t enc[7
     panel_scan(panel,buttons,keys,enc,0);
 }
 
+#ifdef COMPAS_CPS7
+void panel_conductor(const Panel *p,BoardView v,uint8_t out[PANEL_CONDUCTOR_BYTES])
+{
+    unsigned score=v.piano!=0,compound=score?v.piano==PIANO_SCORE_TEODORA:meter_bottom[v.study]==8;
+    unsigned steps=score?v.score_beats*4u:meter_steps[v.study];
+    unsigned part=v.part<PART_NONE?v.part:
+        v.section==1?PART_CHORUS:v.section==2?PART_BREAK:PART_VERSE_A;
+    if(score) part=v.score_form==PIANO_FORM_INTRO?PART_INTRO:
+        v.score_form==PIANO_FORM_VERSE?PART_VERSE_A:v.score_form==PIANO_FORM_REFRAIN?PART_CHORUS:
+        v.score_form==PIANO_FORM_CODA?PART_END:PART_NONE;
+    unsigned lane_kind=p->page==PANEL_RACK?1u:
+        p->page==PANEL_EDIT || p->page==PANEL_MIX || p->page==PANEL_BASS?0u:2u;
+    out[0]=1;
+    out[1]=(uint8_t)(score|(v.playing?2u:0u)|
+        ((score?v.score_form==PIANO_FORM_COUNT_IN:board_count_active(v))?4u:0u));
+    out[2]=(uint8_t)(score?(compound?6u:v.score_beats):meter_top[v.study]);
+    out[3]=(uint8_t)(compound?8u:4u);out[4]=(uint8_t)(compound?2u:1u);
+    out[5]=(uint8_t)(score?v.position/4u:panel_beat_position(v.study,v.position));
+    out[6]=(uint8_t)(score?v.score_beats:panel_beats(v.study));
+    out[7]=(uint8_t)part;out[8]=v.next_part;out[9]=(uint8_t)lane_kind;
+    out[10]=(uint8_t)(lane_kind==1?p->rack_sound:lane_kind==2?255u:p->page==PANEL_BASS?5u:p->role);
+    out[11]=(uint8_t)(score?v.score_bar:steps?v.position/(steps/2u):0u);
+    out[12]=v.position;out[13]=(uint8_t)steps;out[14]=v.section;out[15]=v.pending;out[16]=v.piano;out[17]=v.study;
+}
+#endif
+
 static void label(char *line, unsigned col, const char *text)
 {
     text=panel_word(text);

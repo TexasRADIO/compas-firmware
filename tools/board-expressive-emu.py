@@ -56,6 +56,7 @@ receipt={'scope':'FM1_STRICT instruction-timed emulator, no physical device',
  'callbacks':stats[0],'peakIrqUs':stats[9]/24,'deadlineUs':128*544/24,
  'deadlineMisses':stats[2],'lateHalves':stats[3],'clips':stats[4],'shedBlocks':stats[10],
  'stackWatermarkBytes':struct.unpack_from('<I',ram,symbol('compas_supervisor_watermark'))[0],
+ 'maxPaintPassMs':struct.unpack_from('<I',ram,symbol('compas_foreground_paint_ticks'))[0]/24000,
  'flashUnchanged':flash.read_bytes()==seed,
  'displayPassed':0<d[0]<=96000 and 0<d[2]<=288000 and 0<d[3]<=6000 and
                  0<d[6]<=960000 and 0<d[8]<=960000 and 0<d[10]<=2880000 and 0<d[11]<=57600,
@@ -70,3 +71,4 @@ assert stats[9]/24<=2000,'2 ms review headroom exceeded; retain receipt and prof
 assert fx==([0,0,2,0,35] if a.case=='dry' else [100,100,5,100,90]),fx
 if a.case!='dry':assert not stats[4] and receipt['kumbiaMode']==1
 assert receipt['displayPassed'],'Display budget exceeded; retain receipt and trace'
+assert receipt['maxPaintPassMs']<=20,'Foreground paint pass exceeded 20 ms'

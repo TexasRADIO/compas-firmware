@@ -1,4 +1,6 @@
 const $=id=>document.getElementById(id);
+let reviewLanguage=typeof startupLanguage==='number'?startupLanguage:0;
+const reviewText=(en,es)=>reviewLanguage?es:en;
 const kitKey='compas-kumbia-kit-v2';
 let kitSettings;
 if(WebAssembly.Module.exports(module).some(entry=>entry.name==='bench_kit_restore')) {
@@ -33,6 +35,7 @@ function renderBoard(payload,rhythms,timing) {
     new Uint8Array(board.memory.buffer,board.bench_timing_buffer(),timing.length).set(timing);
   }
   if (!board.bench_boot(Number(Boolean(payload))|(rhythms?2:0)|(startupHanan?4:0)|(timing?8:0))) throw Error('The board rejected the prepared set.');
+  board.bench_lang(reviewLanguage);
   if(kitSettings) {
     board.bench_kit_restore?.(...kitSettings.slice(0,4));
     board.bench_kit_level?.(kitSettings[4]??100);
@@ -150,8 +153,12 @@ function connectAudioNode(context, candidate) {
     node.onprocessorerror=()=>reject(Error('The audio engine did not start.'));
   });
   node.port.onmessage=({data})=>{
-    if(data.take) {renderTiming(data.take,data.takeState);return;}
-    if(data.timingResult!==undefined) {$('take-status').textContent='Timing control was refused. Try again after the current change.';return;}
+    if(data.take) {
+      const language=data.takeState>>>26&1;
+      if(language!==reviewLanguage) {reviewLanguage=language;board.bench_lang(language);localizeTiming();}
+      renderTiming(data.take,data.takeState);if(data.conductor)renderConductor(data.conductor);return;
+    }
+    if(data.timingResult!==undefined) {$('take-status').textContent=reviewText('Timing control was refused. Try again after the current change.','No se pudo aplicar el cambio. Espera a que termine el cambio en curso.');return;}
     if(data.cueResult) {
       $('message').textContent='Song cue could not be queued. Tap the song again.';
       return;
@@ -236,7 +243,7 @@ async function startAudio() {
     source.start();
     const resumed=audioDeadline(audio.resume(),'The browser did not enable audio. Open this page in Safari and tap PLAY again.');
     resumed.catch(()=>{});
-    const options={module,preparedSet,preparedRhythms,preparedTiming,standbySong,startupHanan,kitSettings};
+    const options={module,preparedSet,preparedRhythms,preparedTiming,standbySong,startupHanan,kitSettings,language:reviewLanguage};
     let compatibility=false;
     try {
       if(!audio.audioWorklet) throw Error('AudioWorklet is unavailable.');
@@ -594,7 +601,42 @@ updateKeys();
 $('transport').disabled=false;
 $('enable').disabled=false;
 $('message').textContent='Press PLAY to start. Enable audio separately for finger drumming.';
-let latestTake,latestTakeState=0;
+let latestTake,latestTakeState=0,latestConductor;
+const takeSounds=[
+  ['High bongo','Low bongo','Muted conga','Open conga','Low conga','High timbale','Low timbale','High agogo','Low agogo','Cabasa','Maracas','Short whistle','Long whistle','Quijada','Star chime'],
+  ['Bongó agudo','Bongó grave','Conga apagada','Conga abierta','Conga grave','Timbal agudo','Timbal grave','Agogó agudo','Agogó grave','Cabasa','Maracas','Silbato corto','Silbato largo','Quijada','Cortina']];
+function localizeTiming() {
+  $('review-language').value=String(reviewLanguage);
+  const copy={
+    'take-title':['727 · Performance timing · 1.4 review','727 · Ajuste rítmico · revisión 1.4'],
+    'take-help':['Choose a sound and step. Add a hit, then adjust its timing or add a flam. Tighten moves your recorded timing toward the grid without erasing it.','Elige un sonido y un paso. Añade un golpe y adelántalo, retrásalo o añade un flam. AJUSTA acerca la toma a la cuadrícula sin borrar cómo la tocaste.'],
+    'take-sound-label':['Sound','Sonido'],'take-step-label':['Step','Paso'],
+    'take-offset-label':['Early / late','Adelantar / retrasar'],'take-tighten-label':['Tighten','Ajusta'],
+    'take-flam-label':['Flam · quieter grace stroke before the main hit','Flam · golpe suave antes del golpe principal'],
+    'take-hit':['Toggle hit','Poner / quitar golpe'],'take-record':['Record selected sound','Grabar el sonido elegido'],
+    'take-limits':['128 edited hits per saved show. Grace: 16 ms at 55% level. On the first downbeat, an early hit starts at PLAY; a grace before PLAY is omitted.','128 golpes editados por repertorio guardado. Golpe previo: 16 ms al 55% de nivel. Al arrancar, un golpe adelantado suena al pulsar PLAY; se omite cualquier golpe previo anterior a PLAY.']};
+  for(const [id,words] of Object.entries(copy))$(id).textContent=words[reviewLanguage];
+  for(const [i,label] of takeSounds[reviewLanguage].entries())$('take-lane').options[i].text=label;
+  if(latestTake)renderTiming(latestTake,latestTakeState);
+  if(latestConductor)renderConductor(latestConductor);
+}
+function renderConductor(bytes) {
+  latestConductor=bytes;
+  try {
+    const s=conductorState(bytes),study=setCatalog.filter(entry=>!entry.piano)[s.study];
+    const translate=name=>reviewLanguage?({'Verse A':'Verso A','Verse B':'Verso B',Chorus:'Coro',Break:'Corte',Ending:'Final'}[name]??name):name;
+    let parts=s.score?[reviewText('Intro','Intro'),reviewText('Verse','Verso'),'—',reviewText('Chorus','Coro'),'—','Coda','—']:
+      [...(study?.conductorParts??[]).map(part=>translate(part[0])),'—'];
+    const score=setCatalog.find(entry=>entry.piano===s.score);
+    if(score?.id==='jurame-schirmer-refrain')parts=reviewLanguage?['Inicio','Estribillo','—','Respuesta','—','Cadencia','—']:['Start','Refrain','—','Answer','—','Cadence','—'];
+    if(score?.id==='ma-teodora-1929')parts=reviewLanguage?['Entrada','Llamada','—','Ecos','—','Cierre','—']:['Pickup','Call','—','Echoes','—','Close','—'];
+    if(score?.id==='cielito-lindo-piano'){parts[0]=reviewText('Pickup','Entrada');parts[5]=reviewText('Ending','Final');}
+    if(score?.id==='la-cucaracha-piano')parts[0]=reviewText('Start','Inicio');
+    const roles=study?.parts.map(part=>part[0])??[];
+    const lane=s.laneKind===1?takeSounds[reviewLanguage][s.lane]:s.laneKind===0?roles[s.lane]:'—';
+    $('conductor-state').textContent=`${s.meter} · ${s.unit==='dotted-quarter'?reviewText('dotted-quarter BPM','BPM de negra con puntillo'):reviewText('quarter-note BPM','BPM de negra')} · ${reviewText('Pulse','Pulso')} ${s.pulse}/${s.pulses} · ${reviewText('Now','Ahora')}: ${parts[s.part]} · ${reviewText('Next','Sigue')}: ${parts[s.nextPart]} · ${reviewText('Lane','Pista')}: ${lane} · ${reviewText('Bar','Compás')} ${s.bar}`;
+  } catch(error) {$('conductor-state').textContent=error.message;}
+}
 function renderTiming(take,state) {
   latestTake=take;latestTakeState=state;
   const steps=(state>>>8)&255,supported=(steps===16 || steps===32) && !(state&(1<<25));
@@ -610,21 +652,26 @@ function renderTiming(take,state) {
   for(const id of ['take-lane','take-step','take-offset','take-tighten','take-flam','take-hit','take-record'])$(id).disabled=!supported;
   if(document.activeElement!==$('take-offset'))$('take-offset').value=offset;
   if(document.activeElement!==$('take-tighten'))$('take-tighten').value=take[2];
-  $('take-offset-value').value=`${offset>0?'+':''}${offset} / 96 step`;
+  $('take-offset-value').value=`${offset>0?'+':''}${offset} / 96 ${reviewText('step','paso')}`;
   $('take-tighten-value').value=take[2]+'%';$('take-flam').checked=flam;
   $('take-record').setAttribute('aria-pressed',Boolean(state&(1<<24)));
   const error=(state>>>16)&255;
-  $('take-status').textContent=!supported?'727 timing edits use 16/32-step grooves. Compound-meter arrangements keep their existing role editor.':
-    error===13?'Timing capacity reached. Remove an edit or save over a different slot. Existing music is kept.':
-    error===4?'Add a hit on this step before changing its timing.':
-    `${take[1]} edited ${take[1]===1?'hit':'hits'} in this take. Save to a song slot, then Save show to export.`;
+  $('take-status').textContent=!supported?reviewText('727 timing edits use 16/32-step grooves. Compound-meter arrangements keep their existing role editor.','Los ajustes del 727 usan patrones de 16/32 pasos. Los arreglos de compás compuesto conservan su editor por instrumentos.'):
+    error===13?reviewText('Timing capacity reached. Remove an edit or save over a different slot. Existing music is kept.','No caben más ajustes. Borra uno o guarda en otra posición. La música existente se conserva.'):
+    error===4?reviewText('Add a hit on this step before changing its timing.','Pon un golpe en este paso antes de ajustar su tiempo.'):
+    reviewText(`${take[1]} edited ${take[1]===1?'hit':'hits'} in this take. SAVE to a song slot, then Save show to export.`,`${take[1]} ${take[1]===1?'golpe editado':'golpes editados'} en esta toma. Pulsa SAVE para guardar en una posición y Save show para exportar.`);
 }
 if(board.bench_take) {
   $('expressive-controls').hidden=false;
-  const sounds=['High bongo','Low bongo','Muted conga','Open conga','Low conga','High timbale','Low timbale','High agogo','Low agogo','Cabasa','Maracas','Short whistle','Long whistle','Quijada','Star chime'];
-  for(const [i,label] of sounds.entries())$('take-lane').add(new Option(label,i));
+  for(const [i,label] of takeSounds[reviewLanguage].entries())$('take-lane').add(new Option(label,i));
+  localizeTiming();
+  renderConductor(new Uint8Array(board.memory.buffer,board.bench_conductor(),18).slice());
+  $('review-language').onchange=()=>{
+    reviewLanguage=+$('review-language').value;board.bench_lang(reviewLanguage);localizeTiming();
+    if(node)node.port.postMessage({language:reviewLanguage});else showStandby();
+  };
   const command=(c,a,b=0)=>{
-    if(!node){$('take-status').textContent='Enable audio before editing timing.';return;}
+    if(!node){$('take-status').textContent=reviewText('Enable audio before editing timing.','Activa el audio antes de ajustar el tiempo.');return;}
     node.port.postMessage({timingCommand:[c,a,b]});
   };
   const step=()=>Math.max(0,Math.min(31,(+$('take-step').value||1)-1));

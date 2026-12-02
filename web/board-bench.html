@@ -85,19 +85,21 @@ details{border-top:1px solid #6b5c7a;margin-top:16px;padding-top:12px}summary{cu
 </div>
 </main>
 <fieldset id="expressive-controls" hidden>
-<legend>727 · Performance timing · 1.4 review</legend>
-<p>Choose a sound and step. Add a hit, then adjust its timing or add a flam. Tighten moves your recorded timing toward the grid without erasing it.</p>
+<legend id="take-title">727 · Performance timing · 1.4 review</legend>
+<label>Language / Idioma <select id="review-language"><option value="0">English</option><option value="1">Español</option></select></label>
+<p id="conductor-state" role="status"></p>
+<p id="take-help">Choose a sound and step. Add a hit, then adjust its timing or add a flam. Tighten moves your recorded timing toward the grid without erasing it.</p>
 <div class="controls">
-<label>Sound <select id="take-lane"></select></label>
-<label>Step <input id="take-step" type="number" min="1" max="32" value="1"></label>
-<label>Early / late <input id="take-offset" type="range" min="-48" max="48" value="0"><output id="take-offset-value">0 / 96 step</output></label>
-<label>Tighten <input id="take-tighten" type="range" min="0" max="100" value="0"><output id="take-tighten-value">0%</output></label>
+<label><span id="take-sound-label">Sound</span><select id="take-lane"></select></label>
+<label><span id="take-step-label">Step</span><input id="take-step" type="number" min="1" max="32" value="1"></label>
+<label><span id="take-offset-label">Early / late</span><input id="take-offset" type="range" min="-48" max="48" value="0"><output id="take-offset-value">0 / 96 step</output></label>
+<label><span id="take-tighten-label">Tighten</span><input id="take-tighten" type="range" min="0" max="100" value="0"><output id="take-tighten-value">0%</output></label>
 </div>
-<label><input id="take-flam" type="checkbox"> Flam · quieter grace stroke before the main hit</label>
+<label><input id="take-flam" type="checkbox"><span id="take-flam-label">Flam · quieter grace stroke before the main hit</span></label>
 <button id="take-hit" type="button">Toggle hit</button>
 <button id="take-record" type="button" aria-pressed="false">Record selected sound</button>
 <p id="take-status" role="status">Enable audio to edit timing. Use Save show to retain the take.</p>
-<p>128 edited hits per saved show. Grace: 16 ms at 55% level. On the first downbeat, an early hit starts at PLAY; a grace before PLAY is omitted.</p>
+<p id="take-limits">128 edited hits per saved show. Grace: 16 ms at 55% level. On the first downbeat, an early hit starts at PLAY; a grace before PLAY is omitted.</p>
 </fieldset>
 
 <details><summary>Sets, saved shows and playing notes</summary><p><button id="save-show">Save show</button> <button id="save-show-text" type="button">Save show as text</button></p>

@@ -457,14 +457,25 @@ void fm1_cstart(void)
             stage_work();++stripes;
 #ifdef COMPAS_USB
             /* Keep clock/telemetry service at one-stripe intervals even
-             * when the input/MASTER pass batches two full-frame stripes. */
-            if(paint_kind==3 && measurement==3 && jobs && stripes<2u) {
+             * when the input/MASTER pass batches full-frame stripes. */
+            if(paint_kind==3 && measurement==3 && jobs && stripes<
+#ifdef COMPAS_CPS7
+               3u
+#else
+               2u
+#endif
+               ) {
                 compas_usb_poll();compas_midi_service(fm1_ticks());
             }
 #endif
         } while(jobs && ((paint_kind==1 && measurement==1) ||
-                 (paint_kind==3 && measurement==3 && stripes<2u &&
-                  fm1_ticks()-paint_started<240000u)));
+                 (paint_kind==3 && measurement==3 &&
+#ifdef COMPAS_CPS7
+                  stripes<3u && fm1_ticks()-paint_started<320000u
+#else
+                  stripes<2u && fm1_ticks()-paint_started<240000u
+#endif
+                  )));
         uint32_t paint_ticks=fm1_ticks()-paint_started;
         if(compas_foreground_paint_ticks<paint_ticks) compas_foreground_paint_ticks=paint_ticks;
     }

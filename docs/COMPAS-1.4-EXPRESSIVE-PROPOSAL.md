@@ -1,234 +1,148 @@
-# Compás 1.4 proposal: feel that belongs to the player
+# Compás 1.4: feel that belongs to the player
 
-Status: development proposal with a tested foundation; not a release promise  
-Baseline: Compás 1.3, `compas-v1.3` (`c89ab66a`)  
-Working branch: `loudoun-hq/compas-expressive-20261202`
+Offline development review, 2 December 2026. Public baseline: Compás 1.3,
+`c89ab66a`, with the later provenance clarification at `71a671a`. Branch:
+`loudoun-hq/compas-expressive-20261202`. Exact delivery pins belong in the package
+manifest. This document distinguishes implemented choices from proposed work;
+it is not release approval.
 
-## Judgment
+## Musical purpose
 
-Compás does not need another unrelated synthesizer. Its strongest claim is that a
-working musician can call a culturally specific rhythm, direct a whole
-arrangement, and play it without menu-diving. The useful next step is to make
-that rhythm breathe under the player's hands while making the machine's state
-more legible.
+Compás is useful when a performer can choose a sourced rhythm, direct an
+arrangement and add their own percussion without losing the groove. Retaining
+a player's placement, offering a deliberate grace stroke and making the
+conductor easier to read strengthen that job.
 
-The proposed 1.4 work therefore has four connected themes:
+The 38 existing studies and their evidence labels remain intact. No default
+groove has been humanized with arbitrary randomness. These are tools for the
+player, not a claim that one timing treatment is authentic across cumbia,
+salsa, son, merengue or their regional families. The fixed flam is an
+articulation for review, not a substitute for a percussionist's technique.
 
-1. preserve the timing a player actually records, then tighten it reversibly;
-2. add deliberate percussion articulations, beginning with a true grace-stroke
-   flam rather than treating every repeated hit as the same gesture;
-3. show meter, pulse, selected lane and the pending musical change together in
-   the Editor;
-4. define external-clock ownership, song position and clock-loss behavior
-   before accepting external MIDI clock.
+## Implemented review scope
 
-These are investigations until their musical, storage and real-time gates pass.
-Nothing in this proposal authorizes a device install or publication.
+### Capture, then tighten without erasing
 
-## What is already true in 1.3
+The 727 recorder keeps the nearest step and a signed played offset. One unit
+is 1/96 of a sixteenth step, bounded to −48…+48. Capture measures the phase when
+the audio owner services the command; physical key-scan latency compensation
+is not claimed.
 
-- Thirty-eight source-labelled groove studies include straight and compound
-  meters. Compound studies use dotted-quarter BPM and the engine retains its
-  24 PPQN transport contract.
-- The 727 sequencer records to the nearest step. It does **not** retain the
-  performed distance from that step.
-- FEEL adds a small deterministic playback delay in the main arrangement
-  engine. It is not a stored performance take and must not be presented as one.
-- ROLL exists. A flam does not; a flam is a grace stroke with its own spacing
-  and balance, not simply a faster roll.
-- Compás sends MIDI clock, Start and Stop. It accepts MIDI Start/Continue and
-  Stop. It does not currently claim external-clock or Song Position Pointer
-  ownership.
-- CPS6 uses two 4 KiB A/B sectors. The present payload is 3,797 bytes inside a
-  3,840-byte payload allowance: only 43 bytes remain. Application-image
-  headroom does not solve this journal constraint.
+Tighten 0 preserves that offset, 100 plays the grid, and intermediate values
+interpolate at playback. The stored take is unchanged. The amount applies to
+the current rack pattern, not independently per lane. It does not rewrite the
+arrangement's FEEL or change the quarter-note 24 PPQN contract.
 
-## The first development slice
+SEQ on 727 cycles pads → steps → timing → pads. Steps adds/removes hits; timing
+selects one, with K1 sound, K2 step, K3 early/late, K4 Tighten and SCL flam.
+OCT−/+ changes bar. ROLL retains its existing gesture. The timing screen and
+supplementary review controls are bilingual. Surrounding legacy browser
+utilities retain their existing English labels.
 
-`board/expressive-timing.h` establishes integer-only timing rules without
-changing audio output:
+### Grace strokes with a bound
 
-- a played offset is stored independently of the grid at 96 units per
-  sixteenth step;
-- offsets are bounded to plus or minus half a step;
-- Tighten 0 preserves the take and Tighten 100 reaches the grid without
-  rewriting the source offset;
-- event positions wrap correctly around 16-, 24-, 32- and 48-step bars;
-- an explicit flam gap is constrained to 4-30 ms and no more than one quarter
-  of the current step, so it remains a grace stroke at fast tempi;
-- all calculations use whole numbers and allocate no memory.
+A flam plays a grace 16 ms before the main stroke, at 55% gain. The gap is capped
+at one quarter of a step. These are fixed review defaults. The pure utility can
+represent other gaps, but the review controls cannot adjust them.
 
-`tests/board-expressive-timing.c` exercises the transformations at straight and
-compound bar lengths, at 44.1 and 48 kHz, and checks that the stored take is not
-mutated. The module is not connected to the audio interrupt yet. That is
-intentional: a representation should be stable before it acquires a deadline.
+The fixed 60-event queue covers current/next-step scheduling for all fifteen
+sounds with one grace each. It allocates no memory in the audio callback.
+Choking follows the existing voices. PLAY clamps an early first downbeat to
+transport start and omits a grace before start. STOP clears pending events.
+Tests cover bar wrap, late hits, layer off/on and cancelled/committed cues.
 
-## Proposed player experience
+### SAVE means preserving the take
 
-### 1. CAPTURE and TIGHTEN
+CPS6 had 43 spare payload bytes. CPS7 uses a density-independent ternary codec
+for the existing off/normal/accent grids, reclaiming 384 bytes across sixteen
+slots. This supersedes the initial sparse-codec proposal: a dense pattern must
+not unexpectedly exhaust its base rhythm storage.
 
-When REC is armed on the 727 page, a hit keeps both its nearest grid step and
-its signed played offset. The grid remains familiar Roland-style editing; the
-offset belongs to the take.
+The full payload is 3,815 of 3,840 bytes. It holds 128 edited hits across the
+whole sixteen-song show and a Tighten value per slot. Each timing entry takes
+three bytes. There are 25 spare payload bytes; application flash is a separate
+budget. An edit or copy that cannot fit is refused before altering destination
+music. Zero offset plus no flam releases an entry; Tighten 100 preserves it.
 
-- `KNOB 3`: TIGHTEN / AJUSTA, 0-100.
-- 0 plays the captured offset.
-- 100 plays the grid.
-- Intermediate values interpolate at playback. Turning the knob never destroys
-  the recorded offset.
-- A deliberate COMMIT action may bake the current result into a new take, but
-  ordinary SAVE must preserve editability.
+The journal remains in its existing A/B sectors. CPS1–6 are readable; CPS7 is
+written header-last with CRC. Simulated NOR tests interrupt every one of 15,846
+write bytes. No updater staging range is consumed. Old firmware cannot read
+CPS7 timing; export before a downgrade.
 
-The name and Spanish copy need Quetzal review before strings are frozen.
+Portable `.cpshow` v3 preserves/reorders timing with its song. Older shows remain
+readable. Individual C7R1 rhythm and text exports refuse expressive data rather
+than flattening it. See [CPS7-FORMAT.md](CPS7-FORMAT.md).
 
-### 2. FLAM as an articulation
+### A conductor with explicit meter
 
-On a selected 727 step, a flam adds one quieter grace stroke followed by the
-main stroke. The first implementation should expose two musically plain
-parameters in the Editor:
+The review browser shows meter, BPM pulse unit, pulse position, current/queued
+part, selected lane and bar together. Numeric state comes from the audio owner.
+Groove labels use the pinned catalog, whose forms differ by musical context.
 
-- GAP: 4-30 ms, capped by tempo as described above;
-- GRACE: the grace-stroke level as a percentage of the main hit.
+The native USB adapter preserves Editor 13 for legacy HELLO and negotiates an
+Editor 14 semantic TLV explicitly. It rejects unknown extensions, checks
+intervening edits at commit and abandons a staged transaction on fresh HELLO.
+The public website Editor is unchanged. Exact fields and limits are in
+[EDITOR-14-SEMANTICS.md](EDITOR-14-SEMANTICS.md).
 
-The panel gesture should be tested with players before it is fixed. The leading
-candidate is `hold ROLL + tap a lit step`: it is discoverable on the same page
-and keeps REC for performance capture. It must not make ROLL's existing live
-gesture ambiguous. An accented flam can wait; the first format needs OFF,
-NORMAL, ACCENT and FLAM to be unambiguous.
+## Review gates
 
-### 3. Editor conductor strip
+The offline package needs source/build hashes, real-bank EN/ES browser players,
+native review images and receipts:
 
-The Editor should present one stable line containing:
+- Neutral controls preserve full DMA output for all 38 grooves.
+- Native stress includes 128 stored edits, all 727 voices, alternating early/
+  late flams, 180 BPM, high Feel, percussion layers and maximum effects.
+- Audio peak ≤2 ms within its 2.901 ms deadline; no missed/late callbacks,
+  clipping with effects or safety shedding.
+- R1 ≤4 ms compute, ≤6,000 px, ≤12 ms complete; R2 touched region ≤40 ms;
+  R3 ≤40 ms compute and ≤120 ms complete. Paint passes ≤20 ms. Report compute,
+  transfer and complete separately.
+- Linked stack/static RAM measured against actual limits; host timing does not
+  substitute for the instruction-timed native emulator.
+- Legacy EN/ES golden screens, migration, malformed import, copy/reorder and
+  atomic refusal tests pass.
+- Virtual USB verifies identity, safe/ROM entry and semantic snapshots alongside
+  clock/Sideman. This does not establish physical recovery qualification.
 
-`METER · PULSE · NOW · NEXT · LANE · BAR`
+Live editing initially exceeded redraw budgets. It now invalidates selected
+cells and individual footer columns, and sends full pages in bounded foreground
+passes. The delivery's receipts establish the final pin's measured result.
 
-Examples:
+## Compound-meter boundary
 
-- `6/8 · dotted quarter · VERSE A · CHORUS queued · CONGA · 2/8`
-- `4/4 · quarter · CHORUS · none · MARACAS · 6/8`
+Arrangements retain 6/8 and 12/8, dotted-quarter BPM and 24/48-step phrases. The
+independent 727 rack remains 16/32 steps. Expressive rack editing is unavailable
+on compound arrangements; their existing role editor remains. A straight rack
+must not be relabelled as 12/8. A compound rack needs format, phrase-length and
+layered-cue tests before exposure.
 
-The device remains authoritative. The browser may derive labels from a verified
-study ID, but the protocol must expose sufficient semantic state that a later
-catalog reorder cannot silently change the meaning.
+## Follow-up experiments, not bundled claims
 
-### 4. External-clock policy before external-clock code
+1. **Compound rack:** design 24/48 steps with explicit pulse grouping; recalculate
+   worst-case journal capacity rather than extending the 32-step key encoding
+   by assumption. Preserve old takes and reject incompatible imports atomically.
+2. **Percussionist review:** compare loose capture, 50% Tighten and full grid on
+   conga, güiro and timbal; judge grace balance and choking on the actual voices.
+   Recording latency and output level need real-device observation.
+3. **External clock:** specify Start/Continue, SPP units, meter conversion,
+   loss/reconnect and cue ownership before code. Current Compás accepts
+   Start/Continue/Stop and sends clock. This review adds neither a clock follower
+   nor SPP seeking. A cable-loss policy must never silently jump phase mid-show.
+4. **Website Editor:** integrate the semantic TLV in a separate website task with
+   identity/schema negotiation and an explicit unsupported-version message.
+5. **Deeper articulation:** consider adjustable grace gap/level after musical
+   feedback and CPU/storage measurements. A flam is not an arbitrary ratchet.
+   Lane push/pull and live locks also need clear saved-versus-transient rules.
 
-Compás already has a sound internal clock and outbound 24 PPQN. Before it
-follows incoming clock, the following must be specified and tested:
+Physical-model percussion, a new lead engine, CC ducking and second-core work
+remain outside this package. Each needs a concrete musical role and measured
+budget rather than copying another instrument's feature list.
 
-- Start resets to the beginning; Continue resumes; Stop does not erase a cue.
-- Song Position Pointer either maps exactly to Compás's arrangement position or
-  is refused. Approximate seeking is worse than an honest refusal.
-- The external source owns tempo and phase while valid clock is present.
-- Loss timeout, fallback and reconnect behavior are explicit. Automatic
-  internal fallback must not produce an unnoticed phase jump during a show.
-- Section cues remain musical at a bar boundary under jitter and clock loss.
+## Delivery boundary
 
-No channel number or third-party protocol is inherited by assumption.
-
-## Persistence decision
-
-True captured offsets cannot be added honestly to CPS6's remaining 43 bytes.
-Choose one of these paths before a UI says that a take is saved:
-
-1. **CPS7 compact slot codec — preferred.** Keep the portable C7R1 reader, but
-   store on-unit rhythm slots as versioned sparse events. Prove a worst-case
-   bound, migrate CPS6 atomically and retain A/B recovery.
-2. **Editor-owned expressive take.** Export a C7R2 project with offsets and
-   articulations, while the unit clearly labels them as unsaved until exported.
-   This is useful for development but weaker for a one-man-band instrument.
-3. **Global timing only.** Use the four currently reserved C7R1 bytes for a
-   non-destructive whole-pattern push/pull and Tighten value. This fits, but it
-   does not preserve individual played timing and should not be marketed as
-   capture.
-
-The proposal recommends option 1. It is more work, but it respects what SAVE
-means on stage.
-
-## Build sequence and gates
-
-### T1 — timing model (started)
-
-- Pure integer model and host tests.
-- No audio or format change.
-- Gate: native and WASM tests remain bit-identical to 1.3.
-
-### T2 — CPS7 storage study
-
-- Inventory real and adversarial rhythm slots.
-- Design a bounded sparse codec with CPS6 import and atomic A/B migration.
-- Gate: every possible supported 32-step pattern either fits or is refused
-  before erasing; interruption at every byte retains one valid copy.
-
-### T3 — captured offsets
-
-- Keep nearest step plus signed offset in a working take.
-- Apply Tighten only at scheduling time.
-- Gate: bar wrap, compound meter, simultaneous-hit limit, cue timing and
-  export/import round trip.
-
-### T4 — flam scheduling
-
-- Add a fixed-capacity delayed-event queue; no allocation in the IRQ.
-- Measure empty, one-flam and maximum-simultaneous-flam cost.
-- Gate: no missed audio deadline; full loaded callback remains under the
-  established release limit with RAM and linked stack reported.
-
-### T5 — Editor semantics
-
-- Version the snapshot and add meter, pulse, selected lane and explicit pending
-  cue fields.
-- Reject incompatible editors with a useful message.
-- Gate: transaction conflict, disconnect and stale-revision tests; phone and
-  desktop layouts show the same musical state.
-
-### T6 — clock-follower experiment
-
-- Implement only after the policy above is approved.
-- Gate: Start/Continue/Stop, jitter, SPP decision, cable loss at every phrase
-  position, reconnect and queued-section behavior.
-
-### T7 — musician review
-
-- Compare loose capture, 50% Tighten and full grid on conga, güiro and timbal
-  parts in cumbia, salsa and compound-meter material.
-- A/B flam gap and grace balance on the real 727 bank.
-- Reject any default that flattens the source-labelled groove.
-
-## Resource rules
-
-- No drawing, allocation or format conversion in the audio interrupt.
-- Report audio callback compute time, RAM, linked stack and package headroom
-  against the 1.3 baseline, not merely as standalone numbers.
-- Do not consume the updater's temporary area or expand the journal into an
-  unqualified flash range.
-- English and Spanish strings must pass the existing width/glyph gate.
-- Effects-off and expressive-controls-neutral audio must remain bit-identical
-  to 1.3.
-- A physical install requires the project recovery gate and separate approval.
-
-## Deliberately deferred
-
-- Physical-model percussion is interesting, but it is not a substitute for the
-  recorded hand-percussion identity already in Compás. Revisit it only with a
-  named musical role and measured tail/voice cost.
-- Pixel screen mirroring is not required for 1.4. A semantic Editor view is
-  cheaper, clearer and less likely to compete with MIDI clock.
-- MIDI-triggered ducking, arbitrary CC assignments and live knob locks need a
-  coherent protocol design; they are not borrowed wholesale from another
-  instrument.
-- A new lead-synth engine would dilute the one-man-band rhythm mission and is
-  outside this proposal.
-
-## Decision requested after T2
-
-Once the CPS7 storage study supplies a worst-case size and migration proof,
-choose whether 1.4 is:
-
-- **Expressive Performance:** captured timing, Tighten, flams and Editor clarity;
-  or
-- **Conductor Reliability:** Editor clarity and external-clock policy first,
-  with captured timing held for the next release.
-
-Until then, development may continue on reversible primitives and tests, but no
-screen should promise that expressive timing has been saved.
+No hardware installation or publication is authorized here. This is for code,
+screen and listening review. A passing emulator does not establish physical
+qualification, analogue voltage or local-musician acceptance. A later install
+must satisfy the project's recovery gate for the exact device/package. Studio
+727 provenance and Hanan attribution remain separate and unchanged.

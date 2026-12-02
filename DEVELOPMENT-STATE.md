@@ -92,6 +92,55 @@ Initial foundation: `bc00801`. Consult git log for subsequent checkpoint pins.
 
 ## Current design
 
+### Qualification continuation, 2 December (uncommitted work after 105cb25)
+
+- Live timing edits now repaint affected cells/footer columns, including the
+  first-row highlight and flam hint. Full redraw batches three stripes with a
+  13.33 ms pre-last-stripe limit; actual observed passes remain under 20 ms.
+- Integer glyph row writes avoid repeated per-pixel address calculation. Real
+  bank feature-off/on comparison finds the existing screens unchanged except
+  the intentional SEQ TIMING hint at x4..231/y155..163 on the step page. New
+  `tools/expressive-pixel-parity.py` masks only that box and never alters golden
+  files. `make test` passes 56 EN + 56 ES golden/42 stage screens on its baseline.
+- Bilingual supplementary browser controls and EN/ES standalone entry points
+  exist. Actual Chrome: audio ready, offset -24, Tighten37, flam, PLAY/STOP and
+  Spanish live switch tested. Spanish-default boot also checked. Captures in
+  build/compas-14-browser-es-{final,boot,controls}.png. Browser closed afterward.
+- Engine-owned 18-byte conductor schema: meter/unit/pulse, current/queued part,
+  lane/bar/step, Energy, score/study IDs. Tests cover all 66 grooves/scores.
+  Opt-in USB Editor14 adds read-only scope0x13; legacy13 remains 42 bytes. New
+  63-byte snapshot CRC/packing, stale-revision/local-edit conflict and reconnect
+  tests pass. Protocol limits documented in docs/EDITOR-14-SEMANTICS.md.
+- Full real-bank CPS7 sanitizer suite and twelve board Node scripts pass.
+  Added loop-wrap capture, layer off/on, early/late cue cancellation, committed
+  cue suppression and malformed timing/deleted hit atomicity. Neutral DMA
+  parity across all38 grooves passes. Listening tool generates four authored
+  eight-second examples and v3 shows (loose/half-tight/grid/loose-flams).
+- Mac disk filled; Docker and Chrome failed. Joe approved moving seven older
+  /private/tmp Texas Joe's ZIPs to Orange Base with hash verification and links.
+  Completed 689,358,882 bytes, manifest in Codex Working Cache/tmp/
+  preserved-private-tmp-zips-20261202/MANIFEST.json. No contents lost. Docker's
+  crashed engine required stop/start; it now compiles normally.
+- Native EN before latest header trim: app571592,5656free; RAMtext2840,
+  data+bss23624,pool162240. Stack foreground2736 + IRQ436 =3172 conservative.
+  `build/native-final-en-{maximum,edit,dry}` PASS. MaxIRQ1782.333us, zero
+  misses/late/clips/sheds. R3 edit119.888ms (narrow margin).
+- `build/native-final-en-usb-identity` PASS: six identity/safe/ROM cases plus
+  180BPM Editor13→14→13 snapshots, CRC, unknown-version refusal, clock/Sideman.
+  First failed harness assumed family FM-1; corrected to pinned FM-1_922.
+- ES edit PASS R3=115.490ms; ES maximum FAIL R1=13.305ms,5290pixels while audio
+  passed1781.042us. Actual worst job: 150x25 last-hit header + one1540px pad.
+  New header trim under CPS7 is150x20 (name/icon only), fitting one3360px stripe.
+  Must rebuild/retest both languages after this change. ES compile currently
+  running. Previous EN native files retained in build/native-review-en.
+- Proposal rewritten to reflect actual ternary codec, fixed flam, panel map and
+  deferred external-clock/compound-rack work. No install or publication done.
+
+Remaining: final header-fit native qualification both languages; refresh final
+WASM/HTML/listening after header change; exact source commit and package with
+all receipts, source, inputs, playable pages and handover. Do not mark complete
+from the earlier EN receipt; final source needs its own evidence.
+
 See `docs/CPS7-FORMAT.md`. Payload 3,815/3,840 bytes, 25 spare. Base3 packing
 reclaims 384 bytes from sixteen C7R1 rhythm grids without restricting density.
 Do not substitute sparse storage without a worst-case bound. The performance

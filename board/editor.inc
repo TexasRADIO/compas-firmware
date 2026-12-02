@@ -3,6 +3,9 @@
  * Include after usb/runtime.inc so it can share the framed SysEx queue.
  */
 #include "editor_gen.h"
+#ifdef COMPAS_CPS7
+#include "panel.h"
+#endif
 
 enum {
     ED_FIELD_BPM=0x1001, ED_FIELD_FEEL=0x1002,
@@ -18,6 +21,11 @@ typedef struct {
     BoardCommand staged;
     uint8_t reply[136];
     uint16_t reply_len;
+#ifdef COMPAS_CPS7
+    uint8_t semantic;
+    uint8_t observed[24],observed_valid;
+    uint32_t tx_revision;
+#endif
 } CompasEditor;
 static CompasEditor editor;
 
@@ -93,7 +101,16 @@ static int ed_snapshot(EditorSnapshot *s)
     ed_section_end(s,at);
     at=ed_section(s,5);if(at<0) return 0;
     for(unsigned i=0;i<FX_PARAMS;++i) if(!ed_put8(s,fx[i])) return 0;
-    ed_section_end(s,at);return 1;
+    ed_section_end(s,at);
+#ifdef COMPAS_CPS7
+    if(editor.semantic) {
+        uint8_t conductor[PANEL_CONDUCTOR_BYTES];panel_conductor(&panel,view,conductor);
+        at=ed_section(s,0x13);if(at<0)return 0;
+        for(unsigned i=0;i<sizeof conductor;++i)if(!ed_put8(s,conductor[i]))return 0;
+        ed_section_end(s,at);
+    }
+#endif
+    return 1;
 }
 static unsigned ed_pack7(const uint8_t *in,unsigned n,uint8_t *out,unsigned capacity)
 {
@@ -108,6 +125,27 @@ static unsigned ed_pack7(const uint8_t *in,unsigned n,uint8_t *out,unsigned capa
     }
     return at;
 }
+#ifdef COMPAS_CPS7
+/* Compare editable values exactly when a request arrives. Playhead and lamps
+ * are not edits. Revisions are opaque tokens, not a count of knob detents. */
+static void ed_observe(void)
+{
+    BoardView v=board_view(0);uint8_t current[24]={0},fx[FX_PARAMS];unsigned at=0,diff=0;
+    board_fx_view(fx);
+    current[at++]=v.bpm;current[at++]=v.feel;current[at++]=v.study;
+    current[at++]=v.section;current[at++]=v.pending;
+    current[at++]=(uint8_t)board_root(v);current[at++]=(uint8_t)board_clave(v);
+    for(unsigned i=0;i<CP_ROLES;++i)current[at++]=v.levels[i];
+    current[at++]=v.muted;
+    for(unsigned i=0;i<FX_PARAMS;++i)current[at++]=fx[i];
+    for(unsigned i=0;i<sizeof current;++i) {
+        if(current[i]!=editor.observed[i])diff=1;
+        editor.observed[i]=current[i];
+    }
+    if(editor.observed_valid && diff)++editor.revision;
+    editor.observed_valid=1;
+}
+#endif
 static void ed_send_snapshot(uint16_t seq)
 {
     EditorSnapshot snapshot;uint8_t packed[76];
@@ -151,7 +189,18 @@ static int ed_map(uint8_t scope,uint8_t target,uint16_t field,uint16_t value)
 static void ed_hello(const uint8_t *payload,unsigned length,uint16_t seq)
 {
     if(!length||payload[0]!=BB_ED_PROTOCOL_VERSION) { ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_NOT_SUPPORTED);return; }
-    ed_begin(BB_ED_MSG_HELLO_REPLY,seq);ed_byte(BB_ED_PROTOCOL_VERSION);ed_byte(BB_ED_PRODUCT_COMPAS);ed14(13);
+#ifdef COMPAS_CPS7
+    if(length>2 || (length==2 && payload[1]!=1)) {ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_NOT_SUPPORTED);return;}
+    editor.semantic=(uint8_t)(length==2);
+    editor.tx_open=editor.staged_valid=0; /* a new session drops an abandoned edit */
+    if(editor.semantic)ed_observe();
+#endif
+    ed_begin(BB_ED_MSG_HELLO_REPLY,seq);ed_byte(BB_ED_PROTOCOL_VERSION);ed_byte(BB_ED_PRODUCT_COMPAS);
+#ifdef COMPAS_CPS7
+    ed14(editor.semantic?14:13);
+#else
+    ed14(13);
+#endif
     ed32(0x434F4D50u);ed_byte(112);ed_byte(0x45);ed14(BOARD_GROOVE_PRESETS);ed14(0);ed14(0);ed_end();editor.connected=1;
 }
 static void ed_rx(const uint8_t *data,unsigned length)
@@ -159,6 +208,9 @@ static void ed_rx(const uint8_t *data,unsigned length)
     if(length<3u) return;
     uint8_t type=data[0];uint16_t seq=ed_read14(data+1);const uint8_t *p=data+3;unsigned n=length-3u;
     if(type==BB_ED_MSG_HELLO) { ed_hello(p,n,seq);return; }
+#ifdef COMPAS_CPS7
+    if(editor.semantic)ed_observe();
+#endif
     if(type==BB_ED_MSG_SNAPSHOT_BEGIN) { ed_send_snapshot(seq);return; }
     if(type==BB_ED_MSG_PING) { ed_begin(BB_ED_MSG_PONG,seq);ed_end();return; }
     if(type==BB_ED_MSG_TX_BEGIN) {
@@ -166,6 +218,9 @@ static void ed_rx(const uint8_t *data,unsigned length)
         uint32_t base=ed_read28(p);
         if(base&&base!=editor.revision) { ed_begin(BB_ED_MSG_CONFLICT,seq);ed32(editor.revision);ed_end();return; }
         editor.tx_domain=p[4];editor.tx_id=ed_read14(p+5);editor.tx_open=1;editor.staged_valid=0;
+#ifdef COMPAS_CPS7
+        editor.tx_revision=editor.revision;
+#endif
         ed_result(BB_ED_MSG_ACK,seq,BB_ED_RESULT_OK);return;
     }
     if(type==BB_ED_MSG_SET) {
@@ -177,6 +232,12 @@ static void ed_rx(const uint8_t *data,unsigned length)
     }
     if(type==BB_ED_MSG_TX_COMMIT) {
         if(!editor.tx_open||!editor.staged_valid||n<2u||ed_read14(p)!=editor.tx_id) { ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_REFUSED);return; }
+#ifdef COMPAS_CPS7
+        if(editor.semantic && editor.tx_revision!=editor.revision) {
+            editor.tx_open=editor.staged_valid=0;
+            ed_begin(BB_ED_MSG_CONFLICT,seq);ed32(editor.revision);ed_end();return;
+        }
+#endif
         if(!editor.staged_noop&&board_submit(editor.staged)!=CP_OK) { ed_result(BB_ED_MSG_BUSY,seq,BB_ED_RESULT_BUSY);return; }
         ++editor.revision;editor.tx_open=editor.staged_valid=0;ed_result(BB_ED_MSG_ACK,seq,BB_ED_RESULT_QUEUED);return;
     }

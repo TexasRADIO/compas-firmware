@@ -21,13 +21,13 @@ else
 fi
 python3 tools/board-set.py "${COMP_SET:-board/set.json}"
 if [ -n "${COMP_HANAN:-}" ]; then python3 tools/board-hanan.py "$COMP_HANAN"; fi
-python3 - "$bsp" <<'PY'
+python3 -c '
 from pathlib import Path
 import hashlib,json,sys
-for file,digest in json.loads(Path('board/BSP.json').read_text())['files'].items():
+for file,digest in json.loads(Path("board/BSP.json").read_text())["files"].items():
     if hashlib.sha256((Path(sys.argv[1])/file).read_bytes()).hexdigest()!=digest:
-        raise SystemExit('BSP hash mismatch: '+file)
-PY
+        raise SystemExit("BSP hash mismatch: "+file)
+' "$bsp"
 freeze_flags=
 if [ "${COMP_USB:-0}" = 1 ]; then freeze_flags=--compact; fi
 if [ -n "${COMP_HANAN:-}" ]; then freeze_flags="$freeze_flags --hanan"; fi

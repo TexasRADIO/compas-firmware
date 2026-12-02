@@ -11,6 +11,17 @@ for(const lang of [0,1]) {
   b.turn(ENC.K3,-24);b.turn(ENC.K4,37);b.input(BUTTON.SCL);
   assert.deepEqual(Array.from(b.snapshot().slice(-4)),[24,1,37,1]);
   const selected=b.pixels(33,115,27,2);assert(selected.every(p=>p===color(34,224,255)));
+  // Flush each state before the next input: a full initial render must not
+  // hide a missing incremental update on the first row of the step grid.
+  b.input(0,1<<2);
+  assert(b.pixels(62,115,27,2).every(p=>p===color(34,224,255)));
+  assert(!b.pixels(33,115,27,2).includes(color(34,224,255)));
+  b.input(0,1<<1);
+  assert(b.pixels(33,115,27,2).every(p=>p===color(34,224,255)));
+  assert(!b.pixels(62,115,27,2).includes(color(34,224,255)));
+  const on=b.pixels(4,155,228,9);
+  b.input(BUTTON.SCL);assert.notDeepEqual(b.pixels(4,155,228,9),on);
+  b.input(BUTTON.SCL);assert.deepEqual(b.pixels(4,155,228,9),on);
   const frame=b.frame(),out=Buffer.alloc(frame.length*3);
   for(let i=0;i<frame.length;i++) {
     const p=frame[i];out[3*i]=(p>>11)*255/31;out[3*i+1]=(p>>5&63)*255/63;out[3*i+2]=(p&31)*255/31;

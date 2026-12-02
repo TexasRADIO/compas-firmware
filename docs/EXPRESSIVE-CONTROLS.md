@@ -59,8 +59,11 @@ save/power-cycle qualification remains outside this offline review.
 ## Browser and evidence
 
 The real-bank browser offers the same commands in a supplementary timing
-fieldset. The rendered FM-1 timing page is bilingual. Supplementary browser
-copy is still English pending the final review pass.
+fieldset. Both the rendered FM-1 timing page and supplementary timing controls
+are bilingual. Language / Idioma changes them together, including while playing.
+Older surrounding browser utilities retain their existing English labels.
+The conductor strip reports meter, pulse unit, current/queued part, selected
+lane and bar from the audio owner. The public website Editor is unchanged.
 
 Tests: `tests/board-timing-panel.c`, `tests/expressive-screen.mjs`,
 `tests/expressive-browser.mjs`, plus the capture/playback/journal suites in

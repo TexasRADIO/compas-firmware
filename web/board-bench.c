@@ -73,6 +73,8 @@ unsigned bench_rhythm_slots_size(void) { return sizeof prepared_rhythms; }
 static uint8_t portable_rhythm[BOARD_RHYTHM_BYTES];
 #ifdef COMPAS_CPS7
 static uint8_t portable_timing[CPS7_TIMING_BYTES],take_view[CPS7_TIMING_BYTES];
+static uint8_t conductor_view[PANEL_CONDUCTOR_BYTES];
+uint8_t *bench_conductor(void) {panel_conductor(&panel,board_view(panel.role),conductor_view);return conductor_view;}
 uint8_t *bench_timing_buffer(void) { return portable_timing; }
 unsigned bench_timing_size(void) { return sizeof portable_timing; }
 uint8_t *bench_take(void) { board_take_export(take_view);return take_view; }
@@ -89,7 +91,7 @@ unsigned bench_timing_state(void)
 {
     BoardView v=board_view(0);
     return v.rack_sequence_sound|cp_status(CP_STEP_COUNT)<<8|(unsigned)v.result<<16|
-           (board_recording(v)?1u<<24:0u)|(v.piano?1u<<25:0u);
+           (board_recording(v)?1u<<24:0u)|(v.piano?1u<<25:0u)|((unsigned)panel_lang<<26);
 }
 #endif
 uint8_t *bench_rhythm_buffer(void) { return portable_rhythm; }

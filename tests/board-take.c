@@ -34,6 +34,13 @@ int main(void)
     put(CP_STOP,0,0);put(BOARD_SAVE,4,0);put(BOARD_CUE,0,0);put(BOARD_CUE,4,0);
     assert((event(0)>>13&127u)!=48);
 
+    /* Import cannot reattach saved timing to a hit that no longer exists. */
+    board_init();rhythm();put(BOARD_HIT_OFFSET,0,60);put(BOARD_SAVE,0,0);
+    assert(board_expression_export(pool)==CP_OK && pool[1]==1);
+    put(BOARD_SEQ_STEP,0,0);put(BOARD_SAVE,0,0);
+    assert(board_expression_load(pool)==CP_BAD_PROJECT);
+    assert(board_expression_export(pool)==CP_OK && pool[1]==0);
+
     /* Fill the saved pool in one song. A copy cannot overwrite any destination
      * music when the merged show would exceed capacity. Re-saving fits. */
     board_init();put(BOARD_GROOVE_CUE,0,0);
