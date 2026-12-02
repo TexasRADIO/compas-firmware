@@ -1,7 +1,7 @@
 # Reproduce Compás 1.4
 
-This tag contains the complete corresponding firmware source and the licensed
-release inputs used to build Compás 1.4:
+This candidate tree contains the complete corresponding firmware source and
+the licensed release inputs used to build Compás 1.4:
 
 - `release-inputs/studio`: declared TR-727 recordings;
 - `release-inputs/hanan`: Hanan Cumbia factory sounds and patterns;
@@ -44,7 +44,10 @@ same package bytes used for qualification.
 The application write envelope is 0x4000–0x92FFF. Update staging is
 0xE0000–0xE4FFF. Boot/SPL, BTIF and unit identity/key data lie outside those
 ranges. Firmware updates rewrite the CPS7 A/B journal at 0x91000–0x92FFF;
-export the show before updating.
+preserve supported fields before updating. Existing USB Editor backups do not
+include native expressive timing, Tighten or flams: record those settings
+separately. Browser `.cpshow` v3 exports preserve browser-owned shows, not a
+complete backup of the connected FM-1.
 
 `make test` runs engine, screen, editor, store and converter checks. The native
 qualification receipts used for the release are summarized in
