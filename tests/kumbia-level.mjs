@@ -11,7 +11,10 @@ function rig(){
   const turn=(encoder,delta)=>{new Int32Array(b.memory.buffer,b.bench_encoders(),7)[encoder]=delta;b.bench_input(0,0,tick);audio();};
   audio();return {b,audio,view,tap,turn};
 }
-const r=rig();assert.equal(r.view().length,140,'no snapshot layout expansion');assert.equal(r.view()[103],100);
+const r=rig(),snapshot=r.view();
+if(snapshot.length===148)assert.deepEqual(Array.from(snapshot.subarray(140,144)),[67,80,84,49],'explicit CPT1 timing extension');
+else assert.equal(snapshot.length,140,'legacy snapshot layout');
+assert.equal(snapshot[103],100);
 const controls=Array.from(r.view().subarray(99,103));
 r.turn(ENC.K4,-5);assert.equal(r.view()[103],95);
 r.turn(ENC.K4,5);assert.equal(r.view()[103],100);
