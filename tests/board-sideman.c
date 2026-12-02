@@ -30,6 +30,13 @@ static unsigned clocks_for(unsigned bpm, unsigned bars, unsigned *starts, unsign
 
 int main(void)
 {
+    MidiClock startup={0};
+    ClockOut first=midiclock_step(&startup,1,0,120,12000);
+    assert(first.start && first.ticks==1);
+    first=midiclock_step(&startup,1,0,120,24000);
+    assert(!first.start && !first.ticks);
+    first=midiclock_step(&startup,0,0,120,36000);
+    assert(first.stop);
     uint8_t out[SIDEMAN_BYTES];
     SidemanState s = {3, 2, 1, 4, 300, 6, 1, 3, 2, 1, 0};
     assert(sideman_encode(&s, out) == 19);
@@ -52,9 +59,8 @@ int main(void)
     for (unsigned j = 0; j < 2; ++j)
         for (unsigned i = 0; i < sizeof tempos / sizeof *tempos; ++i) {
             unsigned starts, stops, n = clocks_for(tempos[i], 8, &starts, &stops, j);
-            /* Start goes with the first sixteenth seen: 8 bars minus that step,
-             * plus up to the half step after the last boundary. */
-            unsigned lo = 8u * 96u - 6u, hi = 8u * 96u + 3u;
+            /* All eight bars, plus at most a half step after the last boundary. */
+            unsigned lo = 8u * 96u, hi = 8u * 96u + 3u;
             if (starts != 1 || stops != 1 || n < lo || n > hi) {
                 printf("bpm %u jitter %u: %u clocks (%u..%u) start %u stop %u\n",
                        tempos[i], j, n, lo, hi, starts, stops);

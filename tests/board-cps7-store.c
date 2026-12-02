@@ -67,6 +67,18 @@ int main(void)
     memcpy(flash,latest,sizeof flash);
     flash[STORE_SECTOR+STORE_PAGE+CPS7_SET_BYTES+16]=243;
     header(STORE_SECTOR,"CPS7",2,CPS7_BYTES);boot();verify_state(old_set,old_rhythms);
+    /* A future format or read failure must never be overwritten by SAVE. */
+    memcpy(flash,latest,sizeof flash);memcpy(flash+STORE_SECTOR,"CPS8",4);
+    boot();verify_state(old_set,old_rhythms);prepare_change();
+    memcpy(previous,flash,sizeof flash);operations=0;
+    assert(store_commit()==BOARD_SESSION && !operations);
+    assert(!memcmp(previous,flash,sizeof flash) && !board_store_pending());
+    memcpy(flash,latest,sizeof flash);flash[STORE_SECTOR+STORE_PAGE+10]^=1;
+    boot();prepare_change();memcpy(previous,flash,sizeof flash);operations=0;
+    assert(store_commit()==BOARD_SESSION && !operations && !memcmp(previous,flash,sizeof flash));
+    memcpy(flash,latest,sizeof flash);fail_read=1;boot();prepare_change();
+    memcpy(previous,flash,sizeof flash);operations=0;
+    assert(store_commit()==BOARD_SESSION && !operations && !memcmp(previous,flash,sizeof flash));
     memcpy(flash,latest,sizeof flash);
     flash[STORE_SECTOR+STORE_PAGE+CPS7_BASE_BYTES+1]=129;
     header(STORE_SECTOR,"CPS7",2,CPS7_BYTES);boot();verify_state(old_set,old_rhythms);

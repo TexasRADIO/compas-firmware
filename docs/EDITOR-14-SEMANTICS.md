@@ -39,7 +39,8 @@ The arrangement's 24/48-step compound grid is distinct from the 727 rack's
 
 ## Transactions and reconnect
 
-Build 14 compares editable BPM, Feel, groove, Energy/pending Energy, root, clave,
+The 1.4 firmware, for both negotiated builds 13 and 14, compares editable BPM,
+Feel, groove, Energy/pending Energy, root, clave,
 six levels, mutes and five effects at each incoming request. An actual change
 advances the opaque revision token. Playhead motion does not. TX_BEGIN remembers
 that token; TX_COMMIT refuses a changed token and drops the staged edit. An
@@ -50,6 +51,14 @@ intervening changes. Revision increments are not a count of gestures.
 A valid fresh HELLO drops any abandoned transaction, including when returning
 to build 13. Invalid negotiation leaves the existing session intact. This is
 reconnect hygiene, not a claim to detect a disconnected cable instantaneously.
+The foreground clears the session when USB reports unconfigured. An open
+transaction expires after five seconds without TX_BEGIN/accepted SET activity.
+Messages must contain only 7-bit data and match supported lengths, domains,
+targets and ranges. Native tools may retain empty SNAPSHOT/ABORT/SETTLE forms;
+the shared browser's one-byte snapshot scope and two-byte transaction ID on
+ABORT/SETTLE are also checked and supported. An ID-bearing abort cannot cancel
+a different transaction. Reference: shared `editor-session/index.mjs`, blob
+`e25af3d691b4b7463db51984440cd64c4be7fc9c`.
 The legacy ACK still means queued, not already audibly applied. The client must
 read a later snapshot to confirm the applied value.
 

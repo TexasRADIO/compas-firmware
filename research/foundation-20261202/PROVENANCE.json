@@ -1,0 +1,15 @@
+{
+  "inputZipSHA256": "d082280454fe92453d0eb3abc80ada119784ab3e40ae6157e965b5a30910c177",
+  "receivingBase": "1fbdaaa230589eba2684ab75bc8e9b588ac22ba5",
+  "lcd": {
+    "repository": "hugelton/Felucca",
+    "tag": "v1.8.4",
+    "commitShort": "a099e11",
+    "path": "firmware/src/lcd.c",
+    "gitBlob": "47fcb191ed697ffd5747366c432797d3900befdd",
+    "sha256": "640a62396b0b7b7947b8856602abb967daacbebd191986089592df669eede433",
+    "localPath": "board/lcd.c",
+    "licence": "GPL-3.0-only",
+    "method": "Exact upstream source overlay; original pinned BSP remains unchanged"
+  }
+}

@@ -1,7 +1,7 @@
 """Native 1.4 Editor/USB compatibility, virtual flash only, pinned fm1-live 0.5.1."""
 import argparse,hashlib,json,os,re,runpy,struct,subprocess,zlib
 from pathlib import Path
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('emulator',type=Path);p.add_argument('--out',type=Path,required=True)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('emulator',type=Path);p.add_argument('--out',type=Path,required=True);p.add_argument('--foundation',action='store_true')
 a=p.parse_args();root=Path(__file__).resolve().parents[1];build=root/'build/board'
 emu=a.emulator.resolve();sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 assert sha(emu)=='58e4d6b12d70d4e3f8a3cb692fc86939899ff125570cc4b6f296a4732242f56e'
@@ -11,13 +11,13 @@ out=a.out.resolve();out.mkdir(parents=True,exist_ok=False)
 sections=(build/'compas-store.sections').read_text()
 def sym(name):return int(re.search(r'^([0-9a-f]+).*\s'+name+r'$',sections,re.M)[1],16)-0x1c00000
 def ed(kind,seq,payload=b''):return bytes([0xf0,0,0x22,0x24,0x35,5,kind,seq>>7,seq&127])+bytes(payload)+b'\xf7'
-def run(name,keys,sends,duration=4000):
+def run(name,keys,sends,duration=4000,chip='p25q80'):
  d=out/name;d.mkdir();flash=d/'flash.bin';seed=b'\xff'*(1<<20);flash.write_bytes(seed)
  timeline=d/'usb.txt';timeline.write_text(';'.join(f'{t}:{m.hex()}' for t,m in sends))
  env={k:v for k,v in os.environ.items() if not k.startswith('FM1_')}
  env.update(FM1_STRICT='1',FM1_NO_PLAY='1',FM1_BENCH_KEYS=keys,FM1_DUMPRAM=str(d/'ram.bin'),FM1_USB_SEND='@'+str(timeline))
  with (d/'run.log').open('w') as log:
-  subprocess.run([str(emu),'--bin',str(image),'--entry','0x02000120','--midi','none','--flash',str(flash),'--usb','--shot',str(duration)],env=env,cwd=d,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=180)
+  subprocess.run([str(emu),'--bin',str(image),'--entry','0x02000120','--midi','none','--flash-chip',chip,'--flash',str(flash),'--usb','--shot',str(duration)],env=env,cwd=d,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=180)
  log=(d/'run.log').read_text();ram=(d/'ram.bin').read_bytes()
  messages=[(int(t),bytes.fromhex(m)) for t,m in re.findall(r'\[\s*(\d+) ms\] usb in: +([0-9a-f ]+)',log)]
  assert flash.read_bytes()==seed and sha(image)==image_hash
@@ -67,5 +67,20 @@ assert not stats[2] and not stats[3]
 assert any(m.startswith(bytes.fromhex('f00022243501')) for _,m in messages)
 assert any(m.endswith(b'\xf7') and not m.startswith(bytes.fromhex('f000222435')) and wire['decode'](m)[1].rstrip(b'\0')==b'FM-1_92210003' for _,m in messages if m.startswith(b'\xf0'))
 checks['editor-playing']={'legacyRawBytes':42,'semanticRawBytes':63,'crcVerified':True,'unknownVersionRefused':True,'bpm':180,'clockMessages':clock,'deadlineMisses':stats[2],'lateHalves':stats[3],'peakIrqUs':stats[9]/24,'flashUnchanged':True}
+if a.foundation:
+ ram,messages=run('new-chip','',query,chip='uc25hq80')
+ assert ram[sym('usb_flash_ok')]==1
+ assert any(b'FM-1_92210003' in wire['decode'](m)[1] for _,m in messages if m.startswith(b'\xf0') and not m.startswith(bytes.fromhex('f000222435')))
+ checks['new-chip']={'chip':'UC25HQ80','updaterAdmitted':True,'flashUnchanged':True}
+ begin=bytes([0,0,0,0,7,0,9]);setting=bytes([7,0,0x20,1,9,48]);commit=bytes([0,9])
+ sends=[(1800,ed(1,1,[0])),(1900,ed(0x10,2,[0])),(2000,ed(0x20,3,begin)),
+        (2100,ed(0x21,4,setting)),(7300,ed(0x23,5,commit)),
+        (7500,ed(0x20,6,begin)),(7600,ed(0x24,7,commit)),(7700,ed(0x73,8,commit))]
+ ram,messages=run('editor-validation','',sends,8200)
+ replies={((m[7]<<7)|m[8]):m[6] for _,m in messages if m.startswith(bytes.fromhex('f00022243505'))}
+ assert replies[2]==0x12 and replies[3]==0x30 and replies[4]==0x22 and replies[5]==0x31
+ assert replies[6]==0x30 and replies[7]==0x30 and replies[8]==0x74
+ assert ram[sym('view')+6]==96 # timed-out 120 BPM edit never applies
+ checks['editor-validation']={'timeoutRefused':True,'browserScopeAbortSettle':True,'flashUnchanged':True}
 receipt={'scope':'Pinned native emulator only; no device access or package write','imageSHA256':image_hash,'emulatorSHA256':sha(emu),'checks':checks}
 (out/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n');print(json.dumps(receipt,indent=2))

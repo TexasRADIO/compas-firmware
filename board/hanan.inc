@@ -11,6 +11,7 @@ static uint8_t kumbia[KUMBIA_SETTINGS];
 static uint16_t hanan_phase, kumbia_hz, kumbia_gain[2];
 static int16_t hanan_output;
 static uint8_t kumbia_level;
+static uint8_t kumbia_drive_live;
 static int32_t kumbia_level_q8;
 uint8_t board_hanan_mode;
 
@@ -37,6 +38,13 @@ static void kumbia_voice_settings(unsigned voice)
     hanan_voice[voice].end=hanan_length[voice]*kumbia[KUMBIA_DECAY]/100u;
 }
 
+static void kumbia_drive_gain(unsigned drive)
+{
+    kumbia_drive_live=(uint8_t)drive;
+    kumbia_gain[0]=kumbia_gain_q8[drive];
+    kumbia_gain[1]=(uint16_t)(kumbia_gain[0]*(100u+drive)/100u);
+}
+
 void board_kumbia_export(uint8_t settings[KUMBIA_SETTINGS])
 {
     for(unsigned i=0;i<KUMBIA_SETTINGS;++i) settings[i]=kumbia[i];
@@ -48,8 +56,7 @@ int board_kumbia_restore(const uint8_t settings[KUMBIA_SETTINGS])
        settings[2]>24 || settings[3]>KUMBIA_CLOCK_MAX) return 0;
     for(unsigned i=0;i<KUMBIA_SETTINGS;++i) kumbia[i]=settings[i];
     kumbia_hz=(uint16_t)board_kumbia_hz(kumbia[KUMBIA_CLOCK]);
-    kumbia_gain[0]=kumbia_gain_q8[kumbia[KUMBIA_DRIVE]];
-    kumbia_gain[1]=(uint16_t)(kumbia_gain[0]*(100u+kumbia[KUMBIA_DRIVE])/100u);
+    if(!hanan_active && !hanan_output)kumbia_drive_gain(kumbia[KUMBIA_DRIVE]);
     for(unsigned i=0;i<4;++i) kumbia_voice_settings(i);
     return 1;
 }
@@ -66,7 +73,8 @@ void board_hanan_step(unsigned step, unsigned accented)
 {
     if(!(step&1u)) {
         if(board_hanan_mode==HANAN_LAYER && kumbia[KUMBIA_DRIVE] && rack_sequence && !accented) {
-            uint32_t bit=1u<<cp_status(CP_POSITION);
+            unsigned position=cp_status(CP_POSITION);
+            uint32_t bit=position<32u?1u<<position:0;
             for(unsigned i=0;i<RACK_SOUNDS;++i)
                 if(rack_pattern_accents[i]&rack_pattern[i]&~record_pending[i]&bit) { accented=1; break; }
         }
@@ -86,7 +94,7 @@ void board_hanan_step(unsigned step, unsigned accented)
 static int kumbia_shape(int sum)
 {
     int dry=sum>128?128:sum<-127?-127:sum;
-    unsigned drive=kumbia[KUMBIA_DRIVE];
+    unsigned drive=kumbia_drive_live;
     if(drive) {
         int input=sum*kumbia_gain[kumbia_accent]/256;
         if(input>256) input=256;
@@ -104,6 +112,10 @@ static int32_t hanan_mix(void)
     if(!board_hanan_mode && !hanan_active && !hanan_output) return 0;
     if(hanan_phase>=BOARD_RATE) {
         hanan_phase-=BOARD_RATE;
+        /* Preserve the factory neutral path and steady drive exactly. Live
+         * moves, including crossing zero, settle over at most 100 kit ticks. */
+        if(kumbia_drive_live!=kumbia[KUMBIA_DRIVE])
+            kumbia_drive_gain(kumbia_drive_live+(kumbia_drive_live<kumbia[KUMBIA_DRIVE]?1:-1));
         int sum=0;
         for(unsigned i=0;i<4;++i) if(hanan_active&(1u<<i)) {
             unsigned at=hanan_voice[i].phase>>16;

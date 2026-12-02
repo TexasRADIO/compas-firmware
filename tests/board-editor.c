@@ -143,5 +143,49 @@ int main(void)
     request(BB_ED_MSG_HELLO,23,hello,sizeof hello);
     assert(output[12]==13 && ed_snapshot(&snap) && snap.length==42);
 #endif
+    /* Malformed requests never enqueue an edit or steal a transaction. */
+    unsigned unchanged=submitted;
+    const uint8_t zero_begin[]={0,0,0,0,7,0,9};
+    uint8_t bad_set[]={7,1,0x20,0x01,9,48,0};
+    compas_editor_tick(100,1);
+    request(BB_ED_MSG_TX_BEGIN,30,zero_begin,sizeof zero_begin);
+    assert(reply_type()==BB_ED_MSG_ACK);
+    request(BB_ED_MSG_SET,31,bad_set,6);
+    assert(reply_type()==BB_ED_MSG_REJECT && !editor.staged_valid);
+    bad_set[1]=0;
+    request(BB_ED_MSG_SET,32,bad_set,7);
+    assert(reply_type()==BB_ED_MSG_REJECT && !editor.staged_valid);
+    bad_set[5]|=128;
+    request(BB_ED_MSG_SET,33,bad_set,6);
+    assert(reply_type()==BB_ED_MSG_REJECT && !editor.staged_valid);
+    request(BB_ED_MSG_SET,34,set_bpm,sizeof set_bpm);
+    assert(reply_type()==BB_ED_MSG_APPLIED);
+    compas_editor_tick(5100,1);
+    request(BB_ED_MSG_TX_COMMIT,35,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_REJECT && submitted==unchanged);
+    request(BB_ED_MSG_TX_BEGIN,36,zero_begin,sizeof zero_begin);
+    request(BB_ED_MSG_SET,37,set_bpm,sizeof set_bpm);
+    compas_editor_tick(5101,0);
+    request(BB_ED_MSG_TX_COMMIT,38,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_REJECT && submitted==unchanged && !editor.connected);
+    request(BB_ED_MSG_HELLO,39,hello,sizeof hello);
+    request(BB_ED_MSG_TX_BEGIN,40,zero_begin,sizeof zero_begin);
+    request(BB_ED_MSG_SET,41,set_bpm,sizeof set_bpm);
+    request(BB_ED_MSG_HELLO,42,hello,sizeof hello);
+    assert(!editor.tx_open && !editor.staged_valid);
+    request(BB_ED_MSG_PLAY,43,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_REJECT && submitted==unchanged);
+    /* Actual shared Editor browser wire shapes (session module e25af3d). */
+    const uint8_t scope[]={0};
+    request(BB_ED_MSG_SNAPSHOT_BEGIN,44,scope,sizeof scope);
+    assert(reply_type()==BB_ED_MSG_SNAPSHOT_END);
+    request(BB_ED_MSG_TX_BEGIN,45,zero_begin,sizeof zero_begin);
+    const uint8_t other_tx[]={0,10};
+    request(BB_ED_MSG_TX_ABORT,46,other_tx,sizeof other_tx);
+    assert(reply_type()==BB_ED_MSG_REJECT && editor.tx_open);
+    request(BB_ED_MSG_TX_ABORT,47,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_ACK && !editor.tx_open);
+    request(BB_ED_MSG_SETTLE,48,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_SETTLE_REPLY);
     return 0;
 }

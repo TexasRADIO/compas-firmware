@@ -252,7 +252,7 @@ static void compas_midi_service(uint32_t now)
 {
     if(now-midi_last<12000u) return;
     midi_last=now;
-    if(!usb.config) { midiclock.playing=0; sideman.primed=0; usb.rt_in=0; return; }
+    if(!usb.config) { midiclock.playing=0; sideman.primed=0; usb.rt_in=0; usb_rt_clear(&realtime_out);return; }
     if(usb.rt_in) {
         unsigned start=usb.rt_in==1u;
         usb.rt_in=0;
@@ -373,6 +373,7 @@ void fm1_cstart(void)
         fm1_wdt_feed();
 #ifdef COMPAS_USB
         compas_usb_poll();
+        compas_editor_tick(ota_now_ms(),usb.config);
         compas_editor_service();
         ota_service();
         compas_midi_service(fm1_ticks());

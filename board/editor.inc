@@ -18,6 +18,7 @@ typedef struct {
     uint8_t connected,tx_open,tx_domain,staged_valid,staged_noop;
     uint16_t tx_id;
     uint32_t revision;
+    uint32_t tx_activity;
     BoardCommand staged;
     uint8_t reply[136];
     uint16_t reply_len;
@@ -28,6 +29,16 @@ typedef struct {
 #endif
 } CompasEditor;
 static CompasEditor editor;
+static uint32_t editor_now;
+
+static void compas_editor_tick(uint32_t now,unsigned connected)
+{
+    editor_now=now;
+    if(!connected || (editor.tx_open && now-editor.tx_activity>=5000u)) {
+        editor.tx_open=editor.staged_valid=0;
+        if(!connected)editor.connected=0;
+    }
+}
 
 static uint16_t ed_read14(const uint8_t *p)
 { return (uint16_t)(((uint16_t)(p[0]&127u)<<7)|(p[1]&127u)); }
@@ -160,6 +171,7 @@ static void ed_send_snapshot(uint16_t seq)
 static int ed_map(uint8_t scope,uint8_t target,uint16_t field,uint16_t value)
 {
     BoardCommand command={0,0,0};editor.staged_noop=0;
+    if((scope==7u || scope==0x10u) && target)return 0;
     if(scope==7u && field==ED_FIELD_BPM && value>=600u&&value<=1800u&&value%10u==0u)
         command=(BoardCommand){CP_BPM,(uint8_t)(value/10u),0};
     else if(scope==7u && field==ED_FIELD_FEEL && value<=100u)
@@ -192,9 +204,11 @@ static void ed_hello(const uint8_t *payload,unsigned length,uint16_t seq)
 #ifdef COMPAS_CPS7
     if(length>2 || (length==2 && payload[1]!=1)) {ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_NOT_SUPPORTED);return;}
     editor.semantic=(uint8_t)(length==2);
-    editor.tx_open=editor.staged_valid=0; /* a new session drops an abandoned edit */
-    if(editor.semantic)ed_observe();
+    ed_observe();
+#else
+    if(length!=1) {ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_NOT_SUPPORTED);return;}
 #endif
+    editor.tx_open=editor.staged_valid=0; /* a new session drops an abandoned edit */
     ed_begin(BB_ED_MSG_HELLO_REPLY,seq);ed_byte(BB_ED_PROTOCOL_VERSION);ed_byte(BB_ED_PRODUCT_COMPAS);
 #ifdef COMPAS_CPS7
     ed14(editor.semantic?14:13);
@@ -207,9 +221,27 @@ static void ed_rx(const uint8_t *data,unsigned length)
 {
     if(length<3u) return;
     uint8_t type=data[0];uint16_t seq=ed_read14(data+1);const uint8_t *p=data+3;unsigned n=length-3u;
+    for(unsigned i=0;i<length;++i)if(data[i]&128u) {
+        ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_REFUSED);return;
+    }
     if(type==BB_ED_MSG_HELLO) { ed_hello(p,n,seq);return; }
+    if(!editor.connected) {ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_REFUSED);return;}
+    unsigned expected=type==BB_ED_MSG_TX_BEGIN?7u:type==BB_ED_MSG_SET?6u:
+        type==BB_ED_MSG_TX_COMMIT?2u:0u;
+    /* Protocol-v0 browser sends scope on SNAPSHOT and transaction ID on
+     * ABORT/SETTLE. Retain the older empty forms used by native tools. */
+    if(type==BB_ED_MSG_SNAPSHOT_BEGIN && n==1)expected=1;
+    if((type==BB_ED_MSG_TX_ABORT || type==BB_ED_MSG_SETTLE) && n==2)expected=2;
+    if(n!=expected) {ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_REFUSED);return;}
+    if(type==BB_ED_MSG_SNAPSHOT_BEGIN && n && p[0]!=0 && p[0]!=1 && p[0]!=5 &&
+       p[0]!=9 && p[0]!=0x12 && p[0]!=0x13) {
+        ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_NOT_SUPPORTED);return;
+    }
+    if((type==BB_ED_MSG_TX_ABORT || type==BB_ED_MSG_SETTLE) && n && ed_read14(p)!=editor.tx_id) {
+        ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_REFUSED);return;
+    }
 #ifdef COMPAS_CPS7
-    if(editor.semantic)ed_observe();
+    ed_observe();
 #endif
     if(type==BB_ED_MSG_SNAPSHOT_BEGIN) { ed_send_snapshot(seq);return; }
     if(type==BB_ED_MSG_PING) { ed_begin(BB_ED_MSG_PONG,seq);ed_end();return; }
@@ -217,7 +249,11 @@ static void ed_rx(const uint8_t *data,unsigned length)
         if(!editor.connected||n<7u||editor.tx_open) { ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_REFUSED);return; }
         uint32_t base=ed_read28(p);
         if(base&&base!=editor.revision) { ed_begin(BB_ED_MSG_CONFLICT,seq);ed32(editor.revision);ed_end();return; }
+        if(p[4]!=7 && p[4]!=0x10 && p[4]!=0x12 && p[4]!=5) {
+            ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_UNKNOWN_FIELD);return;
+        }
         editor.tx_domain=p[4];editor.tx_id=ed_read14(p+5);editor.tx_open=1;editor.staged_valid=0;
+        editor.tx_activity=editor_now;
 #ifdef COMPAS_CPS7
         editor.tx_revision=editor.revision;
 #endif
@@ -228,12 +264,13 @@ static void ed_rx(const uint8_t *data,unsigned length)
            !ed_map(p[0],p[1],ed_read14(p+2),ed_read14(p+4))) {
             ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_UNKNOWN_FIELD);return;
         }
-        editor.staged_valid=1;ed_result(BB_ED_MSG_APPLIED,seq,BB_ED_RESULT_OK);return;
+        editor.staged_valid=1;editor.tx_activity=editor_now;
+        ed_result(BB_ED_MSG_APPLIED,seq,BB_ED_RESULT_OK);return;
     }
     if(type==BB_ED_MSG_TX_COMMIT) {
         if(!editor.tx_open||!editor.staged_valid||n<2u||ed_read14(p)!=editor.tx_id) { ed_result(BB_ED_MSG_REJECT,seq,BB_ED_RESULT_REFUSED);return; }
 #ifdef COMPAS_CPS7
-        if(editor.semantic && editor.tx_revision!=editor.revision) {
+        if(editor.tx_revision!=editor.revision) {
             editor.tx_open=editor.staged_valid=0;
             ed_begin(BB_ED_MSG_CONFLICT,seq);ed32(editor.revision);ed_end();return;
         }

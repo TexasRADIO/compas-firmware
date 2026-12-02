@@ -39,7 +39,7 @@ static void ota_idle(void)
 static __attribute__((noinline)) int usb_supported_flash(void)
 {
     const uint32_t jedec = FL_FAR(fl_jedec_ram)();
-    return jedec == 0x856014u || jedec == 0xB36014u;
+    return COMPAS_JEDEC_OK(jedec);
 }
 
 static int ota_erase(uint32_t off)

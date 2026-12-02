@@ -22,6 +22,9 @@ static uint8_t payload[RECORD_BYTES];
 #endif
 static unsigned current;
 static uint32_t generation;
+/* Never turn an unreadable or newer saved show into an erased sector.
+ * A blank header is an unpublished/torn write and remains reclaimable. */
+static unsigned protected_copies;
 
 _Static_assert(WRITE_BYTES<=STORE_SECTOR-STORE_PAGE,"Compás show fits one NOR sector");
 
@@ -62,9 +65,20 @@ void store_boot(void)
      * reset the owner before each attempt and after both candidates fail. */
     Record records[2]={{0,0,0},{0,0,0}};
     unsigned sizes[2],first=0;
-    current=NO_COPY;generation=0;
-    for(unsigned i=0;i<2;++i)
-        sizes[i]=store_read(address(i),&records[i],sizeof records[i]) ? 0 : record_size(&records[i]);
+    current=NO_COPY;generation=0;protected_copies=0;
+    for(unsigned i=0;i<2;++i) {
+        sizes[i]=0;
+        if(store_read(address(i),&records[i],sizeof records[i])) {
+            protected_copies|=1u<<i;continue;
+        }
+        sizes[i]=record_size(&records[i]);
+        if(!sizes[i]) {
+            if(records[i].magic!=UINT32_MAX)protected_copies|=1u<<i;
+        } else if(store_read(address(i)+STORE_PAGE,payload,sizes[i]) ||
+                  checksum(records[i].generation,sizes[i])!=records[i].crc) {
+            protected_copies|=1u<<i;sizes[i]=0;
+        }
+    }
     if(sizes[1]) {
         uint32_t advance=records[1].generation-records[0].generation;
         if(!sizes[0] || (advance && advance<0x80000000u)) first=1;
@@ -109,6 +123,9 @@ void store_boot(void)
 unsigned store_commit(void)
 {
     if(!board_store_pull(payload)) return 0;
+    /* In-memory SAVE remains available and exportable. A protected journal
+     * needs recovery/export, not an automatic attempt to replace its data. */
+    if(protected_copies)return BOARD_SESSION;
     /* Materialize untouched factory slots too: a later factory bank must not
      * silently change the running order in an already saved show. */
     if(!board_store_snapshot(payload) ||

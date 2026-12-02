@@ -67,6 +67,8 @@ board-check: build/test-expressive-timing build/test-show-codec
 	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-expressive-timing
 	python3 tools/strings.py
 	python3 -B tests/test_board_usb_messages.py
+	python3 -B tests/test_foundation_lcd.py
+	$(CC) $(CFLAGS) -g -fsanitize=address,undefined -Iboard tests/board-usb-realtime.c -o build/test-usb-realtime && build/test-usb-realtime
 	$(CC) -std=c11 -Wall -Wextra -Werror -Iboard tests/board-sideman.c -o build/test-sideman && build/test-sideman
 	$(CC) -std=c11 -O1 -Wall -Wextra -Werror -Iboard -Isrc -Ibuild tests/board-fx-unit.c -lm -o build/test-fx-unit && build/test-fx-unit
 	CC="$(CC)" WASM_CC="$(WASM_CC)" sh tools/standin-check.sh
