@@ -9,7 +9,34 @@ Branch: `loudoun-hq/compas-expressive-20261202`.
 Base: public main `71a671a`, following 1.3 release `c89ab66a`.
 Initial foundation: `bc00801`. Consult git log for subsequent checkpoint pins.
 
-## Completed, 2 December 2026
+## Final review checkpoint, 2 December 2026
+
+Native code is pinned at `4543fbf9976288f9d996a765c9d2cddbb53f7ba0`.
+Both languages pass dry, maximum-load and live-edit strict emulator runs plus
+seven virtual USB cases each. Evidence is under `build/native-qualified-*`.
+English app: 571,624 bytes, 5,624 free. Spanish: 571,620 bytes, 5,628 free.
+Static RAM outside the pool: 26,556 bytes. Effects pool: 162,240 bytes.
+Linked foreground + audio/IRQ stack: 2,736 + 436 = 3,172 bytes.
+
+Across both languages: peak audio IRQ 1,797.458 µs (deadline 2,901.333 µs),
+zero missed/late callbacks, clipping or safety shedding. R1 maximum compute
+3.644 ms, complete 11.021 ms, 4,502 pixels; R2 complete 28.632 ms;
+R3 complete 118.781 ms. Columns are independent maxima, not additive.
+The R3 margin is narrow and remains a mandatory gate for subsequent changes.
+
+Latest real-bank twelve-script board suite, three expressive browser/screen/
+conductor checks, full `make test`, CPS7 byte-cut tests, 38-groove digital
+audio parity and real-bank bilingual pixel parity pass. Listening examples
+and the review players use the same final WASM. The packaging tool binds
+all artifacts and retains rejected development measurements separately.
+
+Delivery: `Compas-1.4-Offline-Review-20261202`, produced by
+`tools/expressive-package.py` after the final documentation commit. Read
+`docs/REVIEW-1.4-HANDOVER.md` for scope, controls and reproduction. The final
+archive/manifest supplies the exact documentation and packaging commit.
+No physical install, publication, tag or installable FWSC is part of this goal.
+
+## Development chronology (earlier checkpoints below are superseded)
 
 - Pure integer tightening/offset and flam-gap utility with sanitizer tests.
 - Official Emscripten SDK installed at
@@ -147,7 +174,7 @@ Do not substitute sparse storage without a worst-case bound. The performance
 pool is 128 entries per **show**, not per song. Existing 727 rack supports
 16/32 steps; the arrangement supports 24/48 compound grids separately.
 
-## Next work, in order
+## Original work plan — completed for this review package
 
 1. Finish target qualification and edge cases. Native panel controls, bilingual
    screen, active-take ownership, browser controls and portable shows now work.
@@ -208,6 +235,7 @@ Run it with `build/timing-native-flash.bin` as the sole argument.
 Then `python3 tools/board-expressive-emu.py EMULATOR --case maximum --out NEW_DIR`.
 Other cases: `dry`, `edit`. Receipt validates the actual owner state before
 accepting timing, keeps virtual flash unchanged, and fails on audio or display
-budget violations. Do not reuse an output directory. Only maximum EN is run
-on the playhead fix so far. The latest browser and native images are not yet
-the final packaged source pin.
+budget violations. Do not reuse an output directory. Both languages have
+passed all three workloads and the virtual USB suite at the final native
+code pin above. Retained language directories prevent accidental comparison
+against the other language's subsequently rebuilt image.
