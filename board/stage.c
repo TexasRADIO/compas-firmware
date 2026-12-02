@@ -1850,7 +1850,12 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
             rack_header_pending=0;
         }
         if(!(jobs&(1u<<RACK_PADS)) && rack_dirty) {
-            unsigned limit=(change&((1u<<RACK_HEADER)|(1u<<RACK_LOOP)))?1u:3u;
+            unsigned limit=(change&((1u<<RACK_HEADER)|(1u<<RACK_LOOP)))?1u:
+#ifdef COMPAS_CPS7
+                2u; /* dense flams: leave compute headroom for an audio IRQ */
+#else
+                3u;
+#endif
             rack_batch=0;
             for(unsigned i=0;i<limit && rack_dirty;++i) {
                 unsigned pressing=rack_dirty&next.rack_press;
