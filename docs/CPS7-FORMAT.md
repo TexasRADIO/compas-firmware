@@ -76,14 +76,32 @@ retains the timing extension while expanding the compressed slots. This is
 foreground/boot work. Linked stack and target flash cost remain qualification
 items; this code has no audio callback call site.
 
+## Integrated playback and ownership (development flag)
+
+The active take is independent of saved timing. Recording measures phase at
+the command's audio-block boundary; this does not claim sub-scan precision from
+the physical keys. SAVE checks destination capacity before changing music.
+Recalling a slot restores its timing; preset replacement clears the active take;
+deleting a hit deletes its timing. A copy preserves the source slot.
+
+The scheduler uses current and next-step look-ahead. Its fixed 60-event array
+covers both main/grace strokes for every current/next lane. Empty takes use the
+original path. Tighten 100 with no flam also reproduces the original output.
+Grace gap is currently fixed at 16 ms, capped at a quarter step, and grace gain
+is 55% of main gain. Main stroke timing stays on its captured/tightened position.
+On PLAY, an early first downbeat is clamped to frame zero; a grace stroke before
+start is omitted. This is explicit first-bar policy, not a timing-data rewrite.
+
+Real-bank tests exercise exact trigger frames at 60, 120 and 180 BPM and
+complete DMA parity over 38 grooves. Target deadline/stack measurements remain
+open; passing host tests do not establish the FM-1 cost.
+
 ## Scope still to complete
 
-- Connect an active performance take to recording and playback, including
-  cancel/replace/delete/copy/move ownership and capacity feedback.
+- Expose the active performance take on the panel/browser, finish portable
+  copy/move ownership and capacity feedback, and exercise live cue edge cases.
 - Give portable exports a versioned timing extension. C7R1 alone cannot carry
   these edits; old import remains supported and silent lossy export is forbidden.
-- Add real played timing and main-on-grid flam look-ahead scheduling. Test first
-  bar and wrapped negative offsets explicitly.
 - The present 727 rack format supports 16/32 steps. The arrangement engine's
   24/48-step compound studies must retain their existing behavior; this codec
   does not claim to extend the rack to 48 steps.

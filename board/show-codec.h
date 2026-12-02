@@ -151,4 +151,49 @@ static inline int cps7_timing_put(uint8_t *p,unsigned key,int offset,unsigned fl
     for(unsigned i=0;i<3;++i)p[18+3*at+i]=(uint8_t)(word>>(8*i));
     return 1;
 }
+
+static inline uint32_t cps7_timing_word(const uint8_t *p,unsigned i)
+{ const uint8_t *e=p+18+3*i;return (uint32_t)e[0]|(uint32_t)e[1]<<8|(uint32_t)e[2]<<16; }
+
+/* Work takes use slot-zero keys; the saved pool uses real slot keys. */
+static inline void cps7_take_recall(uint8_t *take,const uint8_t *saved,unsigned slot)
+{
+    cps7_timing_empty(take);
+    if(slot>=CPS7_SLOTS)return;
+    take[2]=saved[2+slot];
+    for(unsigned i=0;i<saved[1];++i) {
+        uint32_t word=cps7_timing_word(saved,i);unsigned key=word&8191u;
+        if(key/480u==slot)(void)cps7_timing_put(take,key%480u,(int)((word>>13)&127u)-48,(word>>20)&1u);
+    }
+}
+
+static inline unsigned cps7_slot_count(const uint8_t *saved,unsigned slot)
+{
+    unsigned count=0;
+    for(unsigned i=0;i<saved[1];++i)if((cps7_timing_word(saved,i)&8191u)/480u==slot)++count;
+    return count;
+}
+
+static inline int cps7_take_fits(const uint8_t *saved,const uint8_t *take,unsigned slot)
+{
+    return slot<CPS7_SLOTS && saved[1]-cps7_slot_count(saved,slot)+take[1]<=CPS7_TIMING_EVENTS;
+}
+
+/* Replace exactly one saved slot. Preflight makes refusal atomic. Inputs are
+ * validated, distinct buffers. All other songs retain their timing. */
+static inline int cps7_take_save(uint8_t *saved,const uint8_t *take,unsigned slot)
+{
+    if(!cps7_take_fits(saved,take,slot))return 0;
+    for(unsigned i=0;i<saved[1];) {
+        unsigned key=cps7_timing_word(saved,i)&8191u;
+        if(key/480u==slot)(void)cps7_timing_put(saved,key,0,0);
+        else ++i;
+    }
+    saved[2+slot]=take[2];
+    for(unsigned i=0;i<take[1];++i) {
+        uint32_t word=cps7_timing_word(take,i);
+        (void)cps7_timing_put(saved,slot*480u+(word&8191u),(int)((word>>13)&127u)-48,(word>>20)&1u);
+    }
+    return 1;
+}
 #endif

@@ -30,6 +30,12 @@ enum { BOARD_FX=BOARD_REC+6 };
  * ramps the band's varispeed down to a stop; the speed returns for the next PLAY. */
 enum { BOARD_BRAKE=BOARD_REC+7 };
 enum { BOARD_HANAN_LEVEL=BOARD_REC+8 };
+#ifdef COMPAS_CPS7
+enum { BOARD_TIGHTEN=BOARD_REC+9, BOARD_HIT_OFFSET, BOARD_HIT_FLAM };
+enum { BOARD_TIMING_FULL=13 };
+int cp_board_played_offset(void);
+void board_expression_tick(uint32_t phase);
+#endif
 enum { FX_SALA, FX_ECO, FX_TIEMPO, FX_PEGA, FX_REPITE, FX_PARAMS };
 enum { FX_DIVISIONS=6 };
 enum { BOARD_OVERLAY_ALL=4 }; /* BOARD_OVERLAY_LEVEL lane: shift all four lanes, b=delta+128 */
@@ -145,6 +151,7 @@ enum { BOARD_RHYTHM_BYTES=140, BOARD_RHYTHM_SLOT_BYTES=151, BOARD_RHYTHM_SLOTS_B
 #include "show-codec.h"
 unsigned board_expression_export(uint8_t *bytes);
 unsigned board_expression_load(const uint8_t *bytes);
+unsigned board_take_export(uint8_t *bytes);
 #endif
 unsigned board_rhythm_slots_export(uint8_t *bytes,unsigned size);
 unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size);

@@ -28,6 +28,21 @@ Initial foundation: `bc00801`. Consult git log for subsequent checkpoint pins.
   ordinary audio and screens are unchanged because the flag remains opt-in.
 - Real-bank standalone browser rebuilt using `tools/board-browser.py`; this is
   still the 1.3 behavior, not the promised 1.4 performance package.
+- Active timing take is now separate from the saved pool. Recorded hits retain
+  their measured phase; offset/flam/Tighten commands edit the take. SAVE
+  preflights the merged pool before touching destination music. Recall,
+  unsaved discard, copy, hit deletion and preset replacement are tested.
+- Integer phase scheduler is wired behind `COMPAS_CPS7`: current/next-step
+  look-ahead, 16 ms grace at 55% gain, main stroke retains its intended time.
+  PLAY clamps an otherwise early first downbeat to start and omits an earlier
+  grace. STOP clears the schedule. Pending song/rhythm changes suppress stale
+  look-ahead; the next downbeat is treated as a new start.
+- Exact trigger-frame tests with the real bank pass at 60/120/180 BPM, including
+  negative offsets, 100% tightening, flam gaps, bar wrap and choke ordering.
+- `sh tools/timing-audio-parity.sh` confirms identical full DMA output for all
+  38 grooves with feature off, neutral take, and offset +24/Tighten 100.
+- Latest `make test` passes. `sh tools/cps7-check.sh --real` now includes actual
+  board tests for journal, active-take ownership and sample-accurate scheduling.
 
 ## Current design
 
@@ -39,12 +54,16 @@ pool is 128 entries per **show**, not per song. Existing 727 rack supports
 
 ## Next work, in order
 
-1. Connect active-take timing to recorded/manual step edits and saved-slot
-   ownership. Keep current-slot working edits distinct from saved snapshots.
-   Handle copy/move/delete/overwrite and capacity refusal before mutation.
-2. Schedule offsets and flams from audio time. Negative offsets need look-ahead
-   and explicit first-bar behavior; main flam stroke stays on its intended
-   grid/take time. Neutral settings must remain bit-identical.
+1. Finish public controls and transactional import/export. Active-take ownership
+   and scheduling are implemented, but no panel/browser UI exposes them yet.
+   Core commands: BOARD_TIGHTEN a=0..100; BOARD_HIT_OFFSET a=step,b=offset+48;
+   BOARD_HIT_FLAM a=step,b=0/1 on the selected rack lane. BOARD_TIMING_FULL=13.
+   `board_take_export` returns the current work take; `board_expression_export`
+   returns saved timing only. Cross-slot copy/move through the browser still
+   needs the timing-aware format below.
+2. Add exact tests for live cue cancellation, recording around loop wrap,
+   enabling/disabling the layer mid-step, and malformed timing referring to
+   deleted hits. Measure worst-case 60-event scheduling and runtime edits.
 3. Add explicit panel/browser controls without hiding an existing control.
    Add portable timing format and refuse any export that would lose a take.
 4. Expand Editor semantic state (meter, pulse, lane, queued part) with versioned
