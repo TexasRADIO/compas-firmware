@@ -7,6 +7,9 @@ const drumNames=['High bongo','Low bongo','Muted high conga','Open high conga','
 const drumLabels=['H B','L B','M C','O C','L C','H T','L T','H A','L A','CAB','MAR','S W','L W','QUI','CHM','ACC'];
 const drumColors=['#ff8914','#ff8914','#ff2e88','#ff2e88','#ff2e88','#ffe600','#ffe600','#17d4ee','#17d4ee','#43ff91','#43ff91','#8cbbff','#8cbbff','#ef7373','#b46bff','#fff8ec'];
 function keyPresentation(bytes,catalog) {
+  // CPT1 extends a legacy snapshot; never infer its layout from length alone.
+  if(bytes.length>=140 && new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(bytes.length-8,true)===0x31545043)
+    bytes=bytes.subarray(0,bytes.length-8);
   if(![128,132,136,140].includes(bytes.length)) throw Error('Unsupported board display snapshot');
   const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   const page=bytes[0], bar=bytes[2], edit=bytes[18], v=bytes.subarray(20,96);
@@ -78,6 +81,7 @@ function keyPresentation(bytes,catalog) {
   });
   const scoreHint='White keys: song sections. '+(v[38]?'Upper keys: guide and hold. ':'Second upper key: hold. ')+(v[73]?'Third upper key: bolero. ':'')+'Drums at either side.';
   const hint=band?(v[31]?scoreHint:'Six centre white keys: song parts. Upper keys: layers and bass. Drums at either side.'):
+    steps&&edit===2?'First 16 keys select a step. Knobs: sound, step, offset, Tighten. SCL toggles flam. SEQ returns to pads.':
     steps?'First 16 keys: steps. KNOB1 chooses the sound. OCT− / OCT+ changes bar.':
     rack?(v[31]?'First 15 keys: live 727 sounds. Key 16: accent.':
       'First 15 keys: 727 sounds. ARP rolls, REC records the selected lane and SEQ edits steps. Key 16: accent.'):

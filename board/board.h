@@ -152,6 +152,8 @@ enum { BOARD_RHYTHM_BYTES=140, BOARD_RHYTHM_SLOT_BYTES=151, BOARD_RHYTHM_SLOTS_B
 unsigned board_expression_export(uint8_t *bytes);
 unsigned board_expression_load(const uint8_t *bytes);
 unsigned board_take_export(uint8_t *bytes);
+typedef struct { uint8_t offset, flam, tighten, count; } BoardTimingView;
+BoardTimingView board_timing_view(unsigned lane,unsigned step);
 #endif
 unsigned board_rhythm_slots_export(uint8_t *bytes,unsigned size);
 unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size);

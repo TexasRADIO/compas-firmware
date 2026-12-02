@@ -10,7 +10,7 @@ typedef struct {
     uint8_t page, role, bar, rack_sound, locked, slot;
     uint16_t master_pot;
     uint32_t held, part_at;
-    uint8_t last_part, stop_epoch, rack_edit;
+    uint8_t last_part, stop_epoch, rack_edit, timing_step;
 } Panel;
 typedef struct {
     uint32_t parts, upper, pads, active, queued, enabled;

@@ -2,7 +2,12 @@
  * instance composites display snapshots on the main thread. */
 #include "panel.h"
 
-typedef struct { Panel panel; BoardView view; PanelKeys keys; RackFeedback rack; } BenchView;
+typedef struct { Panel panel; BoardView view; PanelKeys keys; RackFeedback rack;
+#ifdef COMPAS_CPS7
+    uint32_t timing_magic;
+    BoardTimingView timing;
+#endif
+} BenchView;
 static BenchView snapshot;
 static Panel panel;
 static uint32_t ticks;
@@ -33,6 +38,9 @@ static void lcd_fill(unsigned x,unsigned y,unsigned w,unsigned h,uint16_t pixel)
     for(unsigned i=0;i<h;++i)
         for(unsigned j=0;j<w;++j) glass[(y+i)*240u+x+j]=pixel;
 }
+#ifdef COMPAS_CPS7
+#define STAGE_TIMING_VIEW(p) snapshot.timing
+#endif
 #include "../board/stage.c"
 
 void *memcpy(void *dest,const void *source,__SIZE_TYPE__ bytes)
@@ -201,6 +209,10 @@ void bench_read_view(void)
     snapshot.view=board_view(panel.page==PANEL_BASS?BOARD_BASS_LINE_ROLE:panel.role);
     snapshot.keys=panel_keys(&panel,snapshot.view);
     snapshot.rack=board_rack_feedback();
+#ifdef COMPAS_CPS7
+    snapshot.timing_magic=0x31545043u; /* CPT1: versioned trailing snapshot */
+    snapshot.timing=board_timing_view(panel.rack_sound,panel.timing_step);
+#endif
 }
 uint16_t *bench_splash(void) { splash(); return glass; }
 uint16_t *bench_draw(uint32_t time)

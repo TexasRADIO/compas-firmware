@@ -649,6 +649,12 @@ static void step_face(const Panel *p,BoardView v)
     }
 }
 
+#ifdef COMPAS_CPS7
+static BoardTimingView drawing_timing;
+#ifndef STAGE_TIMING_VIEW
+#define STAGE_TIMING_VIEW(p) board_timing_view((p)->rack_sound,(p)->timing_step)
+#endif
+#endif
 static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,BoardView old,unsigned old_slot,unsigned old_sound,unsigned hot,const uint8_t fx[FX_PARAMS])
 {
     (void)old_slot;
@@ -683,6 +689,13 @@ static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,Boa
             before[1]=old.bpm; before[2]=old.rack_strength;
             max[1]=180;
         }
+#ifdef COMPAS_CPS7
+        if(p->rack_edit==2) {
+            labels[1]="STEP";labels[2]="OFFSET";labels[3]="TIGHT";
+            val[1]=p->timing_step+1u;val[2]=drawing_timing.offset;val[3]=drawing_timing.tighten;
+            max[1]=32;max[2]=96;max[3]=100;
+        }
+#endif
     } else if(page==PANEL_MIX || page==PANEL_EDIT) {
         labels[2]="LEVEL"; labels[3]="";
         val[2]=v.levels[p->role];
@@ -736,6 +749,12 @@ static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,Boa
            (!v.playing || v.score_ending || v.score_form==PIANO_FORM_CODA);
         if(unavailable) value="--";
         unsigned angle=val[i]*100u/max[i];
+#ifdef COMPAS_CPS7
+        if(page==PANEL_RACK && p->rack_edit==2 && i==2) {
+            unsigned magnitude=val[i]<48u?48u-val[i]:val[i]-48u;
+            decimal(s,magnitude);s[0]=val[i]<48u?'-':'+';value=s;
+        }
+#endif
         if(page==PANEL_HOME && v.piano && i==3) {
             score_shift(s,board_root(v));value=s;
             angle=(val[i]<6 ? val[i]+6 : val[i]-6)*100u/11u;
@@ -856,6 +875,10 @@ static void rack_editor(const Panel *p,BoardView v)
         print(12,144,216,"OR 12/8 PATTERNS",1,CYAN,INK,0);
         return;
     }
+#ifdef COMPAS_CPS7
+    if(p->rack_edit==2) print(5,29,230,"727 TIMING",2,GOLD,INK,PINK);
+    else
+#endif
     if(v.rhythm<BOARD_RHYTHM_PATTERNS || v.next_rhythm<BOARD_RHYTHM_PATTERNS) {
         print(5,27,24,"NOW",1,GOLD,INK,0);
         print(32,27,200,board_rhythm_title(v.rhythm),1,GOLD,INK,0);
@@ -885,12 +908,24 @@ static void rack_editor(const Panel *p,BoardView v)
         char number[4];decimal(number,step+1);
         print(x+7,y+10,12,number+1,1,bg==PLUM?CREAM:INK,bg,0);
     }
+#ifdef COMPAS_CPS7
+    if(p->rack_edit==2) {
+        unsigned selected=p->timing_step-bar;
+        if(selected<16) paint(4+(selected%8u)*29u,88+(selected/8u)*36u+27,27,2,CYAN);
+        print(4,155,228,drawing_timing.flam?"SCL FLAM ON / SEQ PADS":"SCL FLAM OFF / SEQ PADS",1,drawing_timing.flam?MINT:CREAM,INK,0);
+    } else print(4,155,228,"SCL ACCENT / SEQ TIMING",1,CREAM,INK,0);
+#else
     print(4,155,228,v.accent?"SCL ACCENT / SEQ PADS":"SCL NORMAL / SEQ PADS",1,v.accent?PINK:CREAM,INK,0);
+#endif
     // All 27 physical positions: only the first sixteen enter steps.
     for(unsigned i=0;i<27;++i) {
         unsigned upper=(0x252a52au>>i)&1u;
         paint(4+i*8u,165,7,upper?7:12,i<16?CREAM:DIM);
     }
+#ifdef COMPAS_CPS7
+    if(p->rack_edit==2) print(4,179,232,"KEYS SELECT / OFFSET 1/96",1,DIM2,INK,0);
+    else
+#endif
     print(4,179,232,panel_beats(v.study)==4?"PRESETS NEEDS 4/4 GROOVE":"PRESETS BANK / SESSION EDIT",1,DIM2,INK,0);
 }
 
@@ -978,6 +1013,9 @@ typedef struct {
     uint16_t rack_press, rack_ripple, rack_cut;
     uint8_t pad_flash, pad_name; /* Band finger pads: sound+1 while lit / named, 0 when idle */
     uint8_t fx[FX_PARAMS];       /* Compás 1.2 effect amounts (board_fx_view) */
+#ifdef COMPAS_CPS7
+    BoardTimingView timing;
+#endif
 } StageModel;
 static StageModel model;
 #include "stage-motion.inc"
@@ -1119,6 +1157,9 @@ static void clock_face(const StageModel *m)
 
 static void stage_paint(const StageModel *m)
 {
+#ifdef COMPAS_CPS7
+    drawing_timing=m->timing;
+#endif
     const Panel *p=&m->panel;
     BoardView v=m->view;
     unsigned page=p->page;
@@ -1477,9 +1518,16 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
     unsigned idle=stopped && idle_elapsed>=96000000u?1u+(unsigned)(idle_elapsed/12000000u%3u):0u;
     StageModel next={*p,v,keys,(uint8_t)cameo,(uint8_t)flash,(uint8_t)beat,
         (uint8_t)next_slot(v),(uint8_t)pending,0,model.beat,model.view.position,0,0,4,0,0,
-        p->rack_sound,feedback.serial,0,0,0,0,0,{0}};
+        p->rack_sound,feedback.serial,0,0,0,0,0,{0}
+#ifdef COMPAS_CPS7
+        ,{0,0,0,0}
+#endif
+        };
     next.notice=(uint8_t)current_notice(&next,master_at && now-master_at<24000000u);
     board_fx_view(next.fx);
+#ifdef COMPAS_CPS7
+    next.timing=STAGE_TIMING_VIEW(p);
+#endif
     StageMotion effects=motion_offer(v,*old,p,opening,beat,model.beat,now);
     /* Finish the page's first image before advancing a decorative frame.
      * A 50 ms sign animation otherwise resends the same 8,160 pixels while
@@ -1588,6 +1636,12 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
         }
 #endif
         if(page==PANEL_RACK && p->rack_edit) {
+#ifdef COMPAS_CPS7
+            if(p->rack_edit==2 && (p->timing_step!=model.panel.timing_step ||
+               next.timing.offset!=model.timing.offset || next.timing.flam!=model.timing.flam ||
+               next.timing.tighten!=model.timing.tighten))
+                change|=(1u<<BODY)|(1u<<FOOTER);
+#endif
             if(p->rack_sound!=model.panel.rack_sound || p->bar!=model.panel.bar ||
                v.rack_steps!=old->rack_steps || v.rack_accents!=old->rack_accents ||
                v.rack_sequence_sound!=old->rack_sequence_sound || v.rack_sequence!=old->rack_sequence ||

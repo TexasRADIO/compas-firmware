@@ -11,7 +11,7 @@ case "${1:-}" in
   *) echo 'usage: sh tools/cps7-check.sh [--real]' >&2; exit 2 ;;
 esac
 test -f "$bank/browser-bank.c"
-for suite in cps7-store take timing-playback; do
+for suite in cps7-store take timing-playback timing-panel; do
 test_flags=""
 if [ "$suite" = timing-playback ]; then test_flags=-DCOMPAS_TIMING_TEST; fi
 "${CC:-cc}" -std=c11 -O1 -g -Wall -Wextra -Werror -Wno-sign-compare \

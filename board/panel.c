@@ -386,7 +386,14 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
         if(!panel->rack_edit && !panel_rack_edit_supported(v.study)) {
             /* Keep the fixed 727 editor out of a 6/8 or 12/8 session. */
             panel->rack_edit=0;
-        } else panel->rack_edit=!panel->rack_edit;
+        } else {
+#ifdef COMPAS_CPS7
+            panel->rack_edit=(panel->rack_edit+1u)%3u;
+            panel->timing_step=0;
+#else
+            panel->rack_edit=!panel->rack_edit;
+#endif
+        }
         if(panel->rack_edit && board_recording(v)) send(panel,BOARD_REC,0,0);
         panel->bar=0;
         send(panel,BOARD_SEQ_SELECT,panel->rack_sound,0);
@@ -543,6 +550,24 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
             panel->rack_sound=(uint8_t)adjust(panel->rack_sound,enc[2],0,RACK_SOUNDS-1);
             send(panel,BOARD_SEQ_SELECT,panel->rack_sound,0);
         }
+#ifdef COMPAS_CPS7
+        if(panel->rack_edit==2) {
+            if(enc[3]) panel->timing_step=(uint8_t)adjust(panel->timing_step,enc[3],0,study_steps(v.study)-1u);
+            if(buttons&(1u<<OCT_DOWN)) panel->timing_step&=15u;
+            if(buttons&(1u<<OCT_UP)) panel->timing_step=(panel->timing_step&15u)|(study_steps(v.study)>16u?16u:0u);
+            panel->bar=panel->timing_step&16u;
+            uint32_t pressed=keys&~panel->held;
+            panel->held=keys;
+            for(unsigned i=0;i<16;++i) if(pressed&(1u<<i)) panel->timing_step=panel->bar+i;
+            panel->bar=panel->timing_step&16u;
+            BoardTimingView timing=board_timing_view(panel->rack_sound,panel->timing_step);
+            if(enc[4]) send(panel,BOARD_HIT_OFFSET,panel->timing_step,adjust(timing.offset,enc[4],0,96));
+            if(enc[5]) send(panel,BOARD_TIGHTEN,adjust(timing.tighten,enc[5],0,100),0);
+            if(enc[1] && !v.piano) send(panel,CP_SECTION,next_energy(v,enc[1]),0);
+            if(buttons&(1u<<ACCENT)) send(panel,BOARD_HIT_FLAM,panel->timing_step,!timing.flam);
+            return;
+        }
+#endif
         if(enc[3] && !v.piano) send(panel,CP_BPM,adjust(v.bpm,enc[3],60,180),0);
         if(enc[4]) send(panel,BOARD_RACK_CONTROL,RACK_HIT_STRENGTH,adjust(v.rack_strength,enc[4],0,127));
         if(enc[5]) send(panel,BOARD_RACK_CONTROL,RACK_LEVEL,adjust(v.rack_level,enc[5],0,100));

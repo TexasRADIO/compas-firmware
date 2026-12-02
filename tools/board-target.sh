@@ -39,6 +39,7 @@ inputs="$(python3 tools/board-native-inputs.py $freeze_flags)"
     -e "COMPAS_LANG_DEFAULT=$language" \
     -e "COMPAS_HANAN_BUILD=${COMP_HANAN:+1}" \
     -e "COMPAS_RELEASE_BUILD=${COMP_RELEASE:-0}" \
+    -e "COMPAS_CPS7_BUILD=${COMPAS_CPS7:-0}" \
     -e "COMPAS_DISPLAY_TRACE=${COMP_DISPLAY_TRACE:-0}" \
     -e "COMPAS_EMU_SWEEP_BUILD=${COMP_EMU_SWEEP:-0}" \
     -e "COMPAS_EMU_COMPOUND_BUILD=${COMP_EMU_COMPOUND:-0}" \
@@ -59,6 +60,7 @@ inputs="$(python3 tools/board-native-inputs.py $freeze_flags)"
         fi
         cflags="-target pi32v2 -mcpu=r3 -mfprev1 -Oz -g -std=c11 -Wall -Wextra -Werror -Wno-unused-function -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -DCOMPAS_BOARD -DCOMPAS_LANG_DEFAULT=$COMPAS_LANG_DEFAULT"
         if [ "$COMPAS_HANAN_BUILD" = 1 ]; then cflags="$cflags -DCOMPAS_HANAN"; fi
+        if [ "$COMPAS_CPS7_BUILD" = 1 ]; then cflags="$cflags -DCOMPAS_CPS7"; fi
         if [ "$COMPAS_DISPLAY_TRACE" = 1 ]; then cflags="$cflags -DCOMPAS_DISPLAY_TRACE"; fi
         for unit in /src/engine.c /board/board.c /board/piano.c /board/panel.c /board/fm1.c; do
             "$bin/clang" $cflags -I/opt/jieli/pi32v2/include -I/generated -I/board -I/src -I/bsp/firmware/hal -I/bsp/firmware/src -c "$unit" -o "$(basename "$unit" .c).o"

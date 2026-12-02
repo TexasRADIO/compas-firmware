@@ -16,6 +16,13 @@
   "ZXCVBNMAWSEDFTGY"
  ],
  "strings": [
+  {"id":"timing.title","en":"727 TIMING","es":"727 AJUSTE","max":20,"scale":2,"where":["board/stage.c:timing title"],"kind":"label"},
+  {"id":"timing.offset","en":"OFFSET","es":"DESVÍO","max":6,"scale":1,"where":["board/stage.c:timing footer"],"kind":"label"},
+  {"id":"timing.tight","en":"TIGHT","es":"AJUSTE","max":6,"scale":1,"where":["board/stage.c:timing footer"],"kind":"label"},
+  {"id":"timing.flam.on","en":"SCL FLAM ON / SEQ PADS","es":"SCL FLAM SÍ / SEQ PADS","max":38,"scale":1,"where":["board/stage.c:timing help"],"kind":"label"},
+  {"id":"timing.flam.off","en":"SCL FLAM OFF / SEQ PADS","es":"SCL FLAM NO / SEQ PADS","max":38,"scale":1,"where":["board/stage.c:timing help"],"kind":"label"},
+  {"id":"timing.steps.help","en":"SCL ACCENT / SEQ TIMING","es":"SCL ACENTO / SEQ AJUSTE","max":38,"scale":1,"where":["board/stage.c:steps help"],"kind":"label"},
+  {"id":"timing.keys.help","en":"KEYS SELECT / OFFSET 1/96","es":"TECLAS ELIGEN / DESVÍO 1/96","max":38,"scale":1,"where":["board/stage.c:timing help"],"kind":"label"},
   {
    "id": "kumbia.clock.help", "en": "OCT-/+ CLOCK", "es": "OCT-/+ RELOJ", "max": 16, "scale": 1,
    "where": ["board/stage.c:Kumbia sample clock"], "kind": "label"

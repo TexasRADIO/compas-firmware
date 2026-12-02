@@ -53,7 +53,9 @@ static uint8_t expression[CPS7_TIMING_BYTES];
 static uint8_t active_take[CPS7_TIMING_BYTES];
 static CompasSchedule expressive_schedule;
 static uint8_t expressive_first;
+#ifdef COMPAS_EMU_STORE
 _Static_assert(BOARD_SET_BYTES==CPS7_SET_BYTES,"CPS7 set codec size");
+#endif
 _Static_assert(BOARD_RHYTHM_SLOT_BYTES==CPS7_OLD_SLOT_BYTES,"CPS7 rhythm codec size");
 #endif
 _Static_assert(sizeof rhythm_slots==BOARD_RHYTHM_SLOTS_BYTES,"Rhythm slots are packed");
@@ -1540,6 +1542,17 @@ unsigned board_rhythm_slots_export(uint8_t *bytes,unsigned size)
     board_unlock(lock);return error;
 }
 #ifdef COMPAS_CPS7
+BoardTimingView board_timing_view(unsigned lane,unsigned step)
+{
+    uint32_t lock=board_lock();
+    BoardTimingView v={48,0,active_take[2],active_take[1]};
+    unsigned key=lane*32u+step;
+    for(unsigned i=0;i<active_take[1];++i) {
+        uint32_t word=cps7_timing_word(active_take,i);
+        if((word&8191u)==key) {v.offset=(word>>13)&127u;v.flam=(word>>20)&1u;break;}
+    }
+    board_unlock(lock);return v;
+}
 unsigned board_take_export(uint8_t *bytes)
 {
     uint32_t lock=board_lock();
