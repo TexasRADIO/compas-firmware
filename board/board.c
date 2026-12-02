@@ -46,6 +46,11 @@ typedef struct {
     uint8_t overlays, levels[4], accent, part;
 } RhythmSlot;
 static RhythmSlot rhythm_slots[SET_SLOTS];
+#ifdef COMPAS_CPS7
+static uint8_t expression[CPS7_TIMING_BYTES];
+_Static_assert(BOARD_SET_BYTES==CPS7_SET_BYTES,"CPS7 set codec size");
+_Static_assert(BOARD_RHYTHM_SLOT_BYTES==CPS7_OLD_SLOT_BYTES,"CPS7 rhythm codec size");
+#endif
 _Static_assert(sizeof rhythm_slots==BOARD_RHYTHM_SLOTS_BYTES,"Rhythm slots are packed");
 static uint8_t rhythm_origin;
 static void capture_rhythm(unsigned slot);
@@ -203,6 +208,9 @@ static void reset_song_layers(void)
 
 void board_init(void)
 {
+#ifdef COMPAS_CPS7
+    cps7_timing_empty(expression);
+#endif
     board_stats=(BoardStats){.callbacks=0};
     fx_init();
 #ifdef COMPAS_HANAN
@@ -1374,6 +1382,30 @@ unsigned board_rhythm_slots_export(uint8_t *bytes,unsigned size)
     if(!error) for(unsigned i=0;i<size;++i) bytes[i]=((const uint8_t *)rhythm_slots)[i];
     board_unlock(lock);return error;
 }
+#ifdef COMPAS_CPS7
+unsigned board_expression_export(uint8_t *bytes)
+{
+    uint32_t lock=board_lock();
+    unsigned error=fault?BOARD_FAULT:cp_status(CP_PLAYING)?CP_STOP_FIRST:queued || stop?CP_BUSY:CP_OK;
+    if(!error)for(unsigned i=0;i<CPS7_TIMING_BYTES;++i)bytes[i]=expression[i];
+    board_unlock(lock);return error;
+}
+unsigned board_expression_load(const uint8_t *bytes)
+{
+    if(!cps7_timing_valid(bytes))return CP_BAD_PROJECT;
+    /* Timing must refer to an actual hit in a previously validated slot. */
+    for(unsigned i=0;i<bytes[1];++i) {
+        unsigned key=(bytes[18+3*i]|(unsigned)bytes[19+3*i]<<8)&8191u;
+        unsigned slot=key/(15u*32u),lane=(key/32u)%15u,step=key%32u;
+        const uint8_t *b=rhythm_slots[slot].bytes;
+        if(!b[0] || step>=b[4] || !(rhythm_word(b+16+8*lane)&(1u<<step)))return CP_BAD_PROJECT;
+    }
+    uint32_t lock=board_lock();
+    unsigned error=fault?BOARD_FAULT:cp_status(CP_PLAYING)?CP_STOP_FIRST:queued || stop?CP_BUSY:CP_OK;
+    if(!error)for(unsigned i=0;i<CPS7_TIMING_BYTES;++i)expression[i]=bytes[i];
+    board_unlock(lock);return error;
+}
+#endif
 unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size)
 {
     if(size!=BOARD_RHYTHM_SLOTS_BYTES) return CP_BAD_PROJECT;

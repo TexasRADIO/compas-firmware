@@ -5,8 +5,10 @@
 
 /*
  * Expressive timing is represented independently from the sequencer grid.
- * One step is 96 timing units, matching the existing 24 PPQN contract:
- * a sixteenth is one step and therefore 6 MIDI clocks.  The stored offset is
+ * One step is 96 internal timing units, independently of MIDI resolution:
+ * a sixteenth is one step and therefore 6 MIDI clocks at 24 PPQN. These
+ * internal units do not increase the number of transmitted MIDI clocks.
+ * The stored offset is
  * deliberately bounded to half a step so an event cannot cross more than one
  * neighbouring grid line.
  *

@@ -13,11 +13,17 @@ enum { KIT_V2_MAGIC=0x35535043, KIT_MAGIC=0x36535043, RECORD_MAGIC=KIT_MAGIC,
 enum { RECORD_MAGIC=SHOW_MAGIC, RECORD_BYTES=STORE_SHOW_BYTES };
 #endif
 typedef struct { uint32_t magic, generation, crc; } Record;
+#ifdef COMPAS_CPS7
+enum { EXPRESSIVE_MAGIC=0x37535043, WRITE_BYTES=CPS7_BYTES, WRITE_MAGIC=EXPRESSIVE_MAGIC };
+static uint8_t payload[CPS7_BYTES];
+#else
+enum { WRITE_BYTES=RECORD_BYTES, WRITE_MAGIC=RECORD_MAGIC };
 static uint8_t payload[RECORD_BYTES];
+#endif
 static unsigned current;
 static uint32_t generation;
 
-_Static_assert(RECORD_BYTES<=STORE_SECTOR-STORE_PAGE,"Compás show fits one NOR sector");
+_Static_assert(WRITE_BYTES<=STORE_SECTOR-STORE_PAGE,"Compás show fits one NOR sector");
 
 static uint32_t checksum(uint32_t sequence,unsigned size)
 {
@@ -33,6 +39,9 @@ static uint32_t checksum(uint32_t sequence,unsigned size)
 static unsigned address(unsigned copy) { return copy ? STORE_B : STORE_A; }
 static unsigned record_size(const Record *record)
 {
+#ifdef COMPAS_CPS7
+    if(record->magic==EXPRESSIVE_MAGIC)return CPS7_BYTES;
+#endif
 #ifdef COMPAS_HANAN
     if(record->magic==KIT_MAGIC) return RECORD_BYTES;
     if(record->magic==KIT_V2_MAGIC) return STORE_SHOW_BYTES+KUMBIA_SETTINGS;
@@ -67,9 +76,24 @@ void store_boot(void)
            checksum(record->generation,size)!=record->crc) continue;
         unsigned legacy=legacy_record(record),set_bytes=legacy?BOARD_SET_V1_BYTES:BOARD_SET_BYTES;
         board_init();
+#ifdef COMPAS_CPS7
+        uint8_t timing[CPS7_TIMING_BYTES];
+        unsigned expressive=record->magic==EXPRESSIVE_MAGIC;
+        if(expressive) {
+            for(unsigned i=0;i<CPS7_TIMING_BYTES;++i)timing[i]=payload[CPS7_BASE_BYTES+i];
+            if(!cps7_timing_valid(timing) || !cps7_unpack_base(payload))continue;
+        }
+#endif
         if(legacy ? !board_store_load_v1(payload) : !board_store_load(payload)) continue;
         if(size>=set_bytes+BOARD_RHYTHM_SLOTS_BYTES &&
            board_rhythm_slots_load(payload+set_bytes,BOARD_RHYTHM_SLOTS_BYTES)) continue;
+#ifdef COMPAS_CPS7
+        if(expressive && board_expression_load(timing))continue;
+#ifdef COMPAS_HANAN
+        if(expressive && (!board_kumbia_restore(payload+STORE_SHOW_BYTES) ||
+           !board_kumbia_level_set(payload[STORE_SHOW_BYTES+KUMBIA_SETTINGS])))continue;
+#endif
+#endif
 #ifdef COMPAS_HANAN
         if((record->magic==KIT_MAGIC || record->magic==KIT_V2_MAGIC) &&
            !board_kumbia_restore(payload+STORE_SHOW_BYTES)) continue;
@@ -93,9 +117,15 @@ unsigned store_commit(void)
     board_kumbia_export(payload+STORE_SHOW_BYTES);
     payload[STORE_SHOW_BYTES+KUMBIA_SETTINGS]=(uint8_t)board_kumbia_level();
 #endif
+#ifdef COMPAS_CPS7
+#ifndef COMPAS_HANAN
+    for(unsigned i=STORE_SHOW_BYTES;i<CPS7_OLD_BYTES;++i)payload[i]=0;
+#endif
+    if(!cps7_pack_base(payload) || board_expression_export(payload+CPS7_BASE_BYTES))return BOARD_SESSION;
+#endif
     unsigned copy=current==0 ? 1u : 0u;
     unsigned base=address(copy);
-    Record record={RECORD_MAGIC,generation+1u,checksum(generation+1u,sizeof payload)};
+    Record record={WRITE_MAGIC,generation+1u,checksum(generation+1u,WRITE_BYTES)};
     if(store_erase(base)) return BOARD_SESSION;
     for(unsigned off=0;off<sizeof payload;off+=STORE_PAGE) {
         unsigned size=sizeof payload-off;

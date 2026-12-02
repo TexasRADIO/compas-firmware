@@ -141,6 +141,11 @@ RackFeedback board_rack_feedback(void);
 extern int32_t board_dma[2][BOARD_WORDS];
 extern BoardStats board_stats;
 enum { BOARD_RHYTHM_BYTES=140, BOARD_RHYTHM_SLOT_BYTES=151, BOARD_RHYTHM_SLOTS_BYTES=SET_SLOTS*BOARD_RHYTHM_SLOT_BYTES };
+#ifdef COMPAS_CPS7
+#include "show-codec.h"
+unsigned board_expression_export(uint8_t *bytes);
+unsigned board_expression_load(const uint8_t *bytes);
+#endif
 unsigned board_rhythm_slots_export(uint8_t *bytes,unsigned size);
 unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size);
 /* Foreground APIs. Import is atomic, stopped-only and requires matching meter. */

@@ -30,7 +30,11 @@ build/test-board-editor: tests/board-editor.c board/editor.inc board/editor_gen.
 build/test-expressive-timing: tests/board-expressive-timing.c board/expressive-timing.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -g -fsanitize=address,undefined -Iboard tests/board-expressive-timing.c -o $@
-test: all build/test build/test-provision build/test-provision-transfer build/test-recovery-guard build/test-board-dac build/test-board-editor build/test-expressive-timing
+build/test-show-codec: tests/board-show-codec.c board/show-codec.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -g -fsanitize=address,undefined -Iboard tests/board-show-codec.c -o $@
+test: all build/test build/test-provision build/test-provision-transfer build/test-recovery-guard build/test-board-dac build/test-board-editor build/test-expressive-timing build/test-show-codec
+	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-show-codec
 	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-expressive-timing
 	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-board-editor
 	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-board-dac
@@ -54,13 +58,15 @@ test: all build/test build/test-provision build/test-provision-transfer build/te
 	CC="$(CC)" WASM_CC="$(WASM_CC)" sh tools/standin-check.sh
 # Compiled-board tests, golden frames and the native replay on the STAND-IN bank
 # (build/standin). Needs no COMP_STUDIO and never touches the real build/board.
-board-check: build/test-expressive-timing
+board-check: build/test-expressive-timing build/test-show-codec
+	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-show-codec
 	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-expressive-timing
 	python3 tools/strings.py
 	python3 -B tests/test_board_usb_messages.py
 	$(CC) -std=c11 -Wall -Wextra -Werror -Iboard tests/board-sideman.c -o build/test-sideman && build/test-sideman
 	$(CC) -std=c11 -O1 -Wall -Wextra -Werror -Iboard -Isrc -Ibuild tests/board-fx-unit.c -lm -o build/test-fx-unit && build/test-fx-unit
 	CC="$(CC)" WASM_CC="$(WASM_CC)" sh tools/standin-check.sh
+	CC="$(CC)" sh tools/cps7-check.sh
 	for flag in "" -DCOMPAS_NO_SHOW_STORE -DCOMPAS_UNIT_STORE; do \
 	  $(CC) -std=c11 -w -D_POSIX_C_SOURCE=200809L -DCOMPAS_BOARD -DCOMPAS_EMU_STORE -DCOMPAS_USB $$flag \
 	    -Iboard -Isrc -Ibuild/standin -Ibuild -Ibuild/board tests/board-release-save.c src/engine.c \
