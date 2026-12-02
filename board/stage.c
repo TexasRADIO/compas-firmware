@@ -1028,6 +1028,9 @@ static uint8_t bass_line_first, bass_line_last;
 static uint32_t perc_hit_at[4], perc_in_at;
 static uint32_t rack_hit_at[RACK_SOUNDS], rack_cut_at[RACK_SOUNDS];
 static uint16_t order_rows, rack_dirty, rack_batch;
+#ifdef COMPAS_CPS7
+static uint8_t rack_loop_grid;
+#endif
 static uint8_t rack_header_pending;
 /* Beat decoration that arrives during a full redraw waits for it to finish
  * (R3: it used to add 4,634 pixels, about 6 ms of wire time, to the page). */
@@ -1372,8 +1375,19 @@ static Rect job_area(unsigned job)
     static const Rect main_regions[]={{0,71,240,33},{0,104,240,28},{0,24,240,34},
         {0,188,240,52},{0,132,240,56},{0,7,240,17},{0,0,240,7},{0,58,240,13}};
     if(job<8) return main_regions[job];
-    if(model.panel.page==PANEL_RACK && !model.panel.rack_edit && job==RACK_LOOP)
+    if(model.panel.page==PANEL_RACK && !model.panel.rack_edit && job==RACK_LOOP) {
+#ifdef COMPAS_CPS7
+        /* A playhead move changes two cells, not the LOOP label or margins.
+         * At the bar wrap the entire new grid needs repainting. */
+        if(rack_loop_grid) {
+            unsigned before=model.old_step&15u,after=model.view.position&15u;
+            unsigned first=min(before,after),last=max(before,after);
+            if((model.old_step^model.view.position)&16u) {first=0;last=15;}
+            return (Rect){(uint8_t)(30u+first*13u),170,(uint8_t)((last-first+1u)*13u),14};
+        }
+#endif
         return (Rect){0,169,240,17};
+    }
     if(model.panel.page==PANEL_HANAN && job>=CONE0 && job<CONE0+4u)
         return (Rect){(uint8_t)((job-CONE0)*60u+3u),140,54,32};
     if(model.panel.page==PANEL_PERC && job>=CONE0 && job<CONE0+4u) {
@@ -1661,7 +1675,15 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
             if((v.rack_sequence || old->rack_sequence || board_recording(v) || board_recording(*old)) &&
                (v.position!=old->position || v.playing!=old->playing || v.rack_steps!=old->rack_steps ||
                 v.rack_sequence_sound!=old->rack_sequence_sound || v.rack_sequence!=old->rack_sequence ||
-                board_recording(v)!=board_recording(*old))) change|=1u<<RACK_LOOP;
+                board_recording(v)!=board_recording(*old))) {
+#ifdef COMPAS_CPS7
+                unsigned grid_only=v.playing==old->playing && v.rack_steps==old->rack_steps &&
+                    v.rack_sequence_sound==old->rack_sequence_sound && v.rack_sequence==old->rack_sequence &&
+                    board_recording(v)==board_recording(*old);
+                if(!(jobs&(1u<<RACK_LOOP)) || !grid_only)rack_loop_grid=(uint8_t)grid_only;
+#endif
+                change|=1u<<RACK_LOOP;
+            }
             if(v.accent!=old->accent) rack_dirty|=1u<<15;
             if(p->rack_sound!=model.panel.rack_sound) {
                 rack_dirty|=(1u<<p->rack_sound)|(1u<<model.panel.rack_sound);

@@ -17,5 +17,14 @@ for(const lang of [0,1]) {
   }
   writeFileSync(`build/timing-panel-${lang?'es':'en'}.ppm`,Buffer.concat([Buffer.from('P6\n240 240\n255\n'),out]));
   b.input(BUTTON.SEQ);assert.equal(b.snapshot()[18],0);
+  b.input(BUTTON.PLAY);
+  for(let step=0;step<32;step++) {
+    b.until(v=>v[0] && v[5]===step);
+    const top=b.pixels(30,170,208,1),start=(step%16)*13;
+    assert(top.slice(start,start+13).every(p=>p===color(255,248,236)));
+    assert.equal(top.filter(p=>p===color(255,248,236)).length,13,'old playhead cleared');
+  }
+  b.input(BUTTON.PLAY);
+  assert(!b.pixels(30,170,208,1).includes(color(255,248,236)));
 }
 console.log('Timing screen: EN/ES native panel flow, owner snapshot, selected-step marker and pad return pass.');
