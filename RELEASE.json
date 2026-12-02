@@ -4,14 +4,14 @@
   "version": "1.4",
   "promotedCandidate": null,
   "firmwareIdentity": "FM-1_92210004",
-  "sharedEditorIncluded": true,
+  "sharedEditorIncluded": false,
   "editorBuild": 14,
+  "editorScope": "Firmware protocol 14 includes a read-only semantic extension; existing Editor 13 fields remain supported. No matching browser editor is bundled. USB export/restore of native expressive takes is not implemented.",
   "grooveStudies": 38,
   "compoundMeters": [
     "6/8",
     "12/8"
   ],
-  "editor": "https://thebigbeat.app/editor/",
   "packages": {
     "en": {
       "file": "compas-1.4-en.fwsc",

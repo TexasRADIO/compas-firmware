@@ -120,8 +120,9 @@ arrangement for the singer.
 
 To store the show, choose the destination on GLO and press **SAVE**. Compás
 keeps shows and user rhythms across power-off in its CPS7 journal. A firmware
-update clears that journal: export the show with Big Beat Editor before
-installing an update.
+update clears that journal. Existing USB Editor backups do not preserve native
+1.4 timing edits, Tighten or flams. Record those settings separately before
+updating; there is no complete USB backup of native expressive takes yet.
 
 ## English, Spanish, USB and browser tools
 
@@ -134,8 +135,8 @@ displayed number. REBAJADA changes the outgoing clock. Incoming MIDI Start and
 Stop control the band; incoming clock-follow is not included.
 
 **Big Beat Editor** reads and edits tempo, feel, all 38 groove selections,
-Energy, key, clave, six band lanes and effects through USB MIDI/SysEx. Export
-the show before updating. **Sideman** is a live control reference, not an
+Energy, key, clave, six band lanes and effects through USB MIDI/SysEx. Its
+backup covers its supported fields, not native expressive takes. **Sideman** is a live control reference, not an
 audio stream. The browser player runs the matching Compás audio engine but
 does not measure the analogue output of an FM-1.
 

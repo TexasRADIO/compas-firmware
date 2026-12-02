@@ -123,7 +123,9 @@ lo mismo. SEQ llama CODA cuando existe. SHIFT transpone para el cantante.
 
 Elige el destino en GLO y pulsa **SAVE**. Compás conserva el repertorio y los
 ritmos de usuario al apagar mediante su diario CPS7. Una actualización borra
-ese diario: exporta el show con Big Beat Editor antes de instalar firmware.
+ese diario. El respaldo del Editor USB no conserva los nuevos ajustes de
+tiempo, Tighten ni flams de la unidad. Anótalos por separado antes de actualizar;
+todavía no existe un respaldo USB completo de esas tomas expresivas.
 
 ## Idioma, USB y herramientas web
 
@@ -136,8 +138,8 @@ cambia el reloj saliente. MIDI Start y Stop entrantes controlan el grupo; esta
 versión no sigue un reloj MIDI entrante.
 
 **Big Beat Editor** lee y edita tempo, feel, los 38 ritmos, energía, tonalidad,
-clave, seis pistas y efectos por USB MIDI/SysEx. Exporta el show antes de
-actualizar. **Sideman** es una referencia de controles en vivo, no transmite
+clave, seis pistas y efectos por USB MIDI/SysEx. Su respaldo incluye los campos
+compatibles, pero no las tomas expresivas de la unidad. **Sideman** es una referencia de controles en vivo, no transmite
 audio. El reproductor web usa el mismo motor, pero no mide la salida analógica
 de un FM-1.
 

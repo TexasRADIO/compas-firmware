@@ -19,7 +19,6 @@ the language shown at first boot.
 
 - [Install Compás](https://thebigbeat.app/compas/install/)
 - [Read the guide](https://thebigbeat.app/compas/guide/)
-- [Open Big Beat Editor](https://thebigbeat.app/editor/)
 - [Play in the browser](https://thebigbeat.app/compas/play/)
 - [Product page](https://thebigbeat.app/compas/)
 - [Release downloads](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.3)
