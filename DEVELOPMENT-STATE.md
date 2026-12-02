@@ -43,6 +43,18 @@ Initial foundation: `bc00801`. Consult git log for subsequent checkpoint pins.
   38 grooves with feature off, neutral take, and offset +24/Tighten 100.
 - Latest `make test` passes. `sh tools/cps7-check.sh --real` now includes actual
   board tests for journal, active-take ownership and sample-accurate scheduling.
+- Opt-in real-bank browser player now exposes sound/step, offset, Tighten, flam,
+  hit toggle and lane recording. Build with `COMPAS_CPS7=1` plus the bank/linker
+  variables. Tests: `node tests/expressive-browser.mjs` runs the real WASM/audio
+  owner through v3 show export/import, timing-aware reorder, CRC and malformed
+  load refusal. Previous players explicitly reject timing they cannot load.
+- Portable `compas-show` v3 adds the 402-byte timing extension to the existing
+  v2 song/rhythm arrays and CRC. v1/v2 imports remain supported. Individual C7R1
+  and text exports refuse expressive takes instead of dropping them; use .cpshow.
+- Local Chrome runtime tested: audio ready, lane 14, offset -24, Tighten 37,
+  flam on, one edited hit; PLAY reached running/STOP label. Screenshot inspected
+  at `build/compas-14-browser.png`. This is working browser UI, not yet physical
+  knob integration. Last full `make test` remains green after portable changes.
 
 ## Current design
 
@@ -54,18 +66,19 @@ pool is 128 entries per **show**, not per song. Existing 727 rack supports
 
 ## Next work, in order
 
-1. Finish public controls and transactional import/export. Active-take ownership
-   and scheduling are implemented, but no panel/browser UI exposes them yet.
+1. Finish physical-panel controls and bilingual labels. Active-take ownership,
+   scheduling, browser controls and portable show import/export are implemented.
    Core commands: BOARD_TIGHTEN a=0..100; BOARD_HIT_OFFSET a=step,b=offset+48;
    BOARD_HIT_FLAM a=step,b=0/1 on the selected rack lane. BOARD_TIMING_FULL=13.
    `board_take_export` returns the current work take; `board_expression_export`
-   returns saved timing only. Cross-slot copy/move through the browser still
-   needs the timing-aware format below.
+   returns saved timing only. Browser running-order changes remap timing keys
+   and Tighten along with the musical slot.
 2. Add exact tests for live cue cancellation, recording around loop wrap,
    enabling/disabling the layer mid-step, and malformed timing referring to
    deleted hits. Measure worst-case 60-event scheduling and runtime edits.
-3. Add explicit panel/browser controls without hiding an existing control.
-   Add portable timing format and refuse any export that would lose a take.
+3. Extend the physical 727 page with explicit timing mode and stable four-column
+   footer. Current browser supplemental labels are English; native EN/ES strings
+   must fit, and browser copy should follow the same approved vocabulary.
 4. Expand Editor semantic state (meter, pulse, lane, queued part) with versioned
    fields and exact adapter tests; preserve Editor 13 compatibility.
 5. Build real-bank EN/ES review emulator; target build and deadline/RAM/stack

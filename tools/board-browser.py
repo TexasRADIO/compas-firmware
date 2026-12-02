@@ -26,9 +26,13 @@ exports = ("encoders boot song_title cue input master audio snapshot snapshot_si
            "set_buffer set_size playing pull_saved_set update_set_display rhythm_buffer rhythm_size rhythm_export rhythm_import rhythm_slots_buffer rhythm_slots_size show_export lang rails fx_shed speed dac_scale").split()
 if hanan:
     exports.extend(("kit_restore", "kit_level"))
+expressive = os.environ.get("COMPAS_CPS7") == "1"
+if expressive:
+    exports.extend(("timing_buffer", "timing_size", "take", "timing_command", "timing_state"))
 subprocess.run([clang,"--target=wasm32","-fuse-ld=lld","-Oz","-std=c11","-Wall","-Wextra","-Werror",
                 "-Wno-unused-function","-ffreestanding","-fno-builtin","-nostdlib","-DCOMPAS_BOARD","-DCOMPAS_EMU_STORE",
                 *(["-DCOMPAS_HANAN"] if hanan else []),
+                *(["-DCOMPAS_CPS7"] if expressive else []),
                 "-Iboard","-Isrc","-Ibuild","-Ibuild/board","-Wl,--no-entry","-Wl,--strip-all",
                 "-Wl,-z,stack-size=8192",*("-Wl,--export=bench_"+name for name in exports),
                 "web/board-bench.c","src/engine.c","board/board.c","board/panel.c","board/piano.c",

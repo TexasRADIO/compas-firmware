@@ -48,6 +48,9 @@ button:active,button[aria-pressed=true]{background:#ffe600;color:#0b0710}
 #key-hint,.key-legend{font-size:.85rem}.key-legend{color:#c4b2d9}
 .key-legend span:nth-child(1){color:#ffe600}.key-legend span:nth-child(2){color:#ff2e88}.key-legend span:nth-child(3){color:#43ff91}
 details{border-top:1px solid #6b5c7a;margin-top:16px;padding-top:12px}summary{cursor:pointer;color:#17d4ee}details fieldset{margin-top:12px}
+#expressive-controls .controls label{display:flex;flex-direction:column;gap:4px;min-width:0}
+#expressive-controls .controls input,#expressive-controls select{max-width:100%;box-sizing:border-box}
+@media(max-width:727px){#expressive-controls .controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:727px){main{display:block}canvas{max-width:360px}.key-bank{display:flex}#enable:disabled{display:none}.controls{margin-top:8px}body{margin:12px auto}}
 </style>
 <h1>Compás · Sonidero</h1>
@@ -81,6 +84,21 @@ details{border-top:1px solid #6b5c7a;margin-top:16px;padding-top:12px}summary{cu
 <fieldset><legend>Panel</legend><div class="controls" id="buttons"></div></fieldset>
 </div>
 </main>
+<fieldset id="expressive-controls" hidden>
+<legend>727 · Performance timing · 1.4 review</legend>
+<p>Choose a sound and step. Add a hit, then adjust its timing or add a flam. Tighten moves your recorded timing toward the grid without erasing it.</p>
+<div class="controls">
+<label>Sound <select id="take-lane"></select></label>
+<label>Step <input id="take-step" type="number" min="1" max="32" value="1"></label>
+<label>Early / late <input id="take-offset" type="range" min="-48" max="48" value="0"><output id="take-offset-value">0 / 96 step</output></label>
+<label>Tighten <input id="take-tighten" type="range" min="0" max="100" value="0"><output id="take-tighten-value">0%</output></label>
+</div>
+<label><input id="take-flam" type="checkbox"> Flam · quieter grace stroke before the main hit</label>
+<button id="take-hit" type="button">Toggle hit</button>
+<button id="take-record" type="button" aria-pressed="false">Record selected sound</button>
+<p id="take-status" role="status">Enable audio to edit timing. Use Save show to retain the take.</p>
+<p>128 edited hits per saved show. Grace: 16 ms at 55% level. On the first downbeat, an early hit starts at PLAY; a grace before PLAY is omitted.</p>
+</fieldset>
 
 <details><summary>Sets, saved shows and playing notes</summary><p><button id="save-show">Save show</button> <button id="save-show-text" type="button">Save show as text</button></p>
 <p>Save show as text writes the same show as readable compas-song/1 text (every groove as rows of x and dots) that you or a coding agent can edit. Open it with Open set or show.</p>

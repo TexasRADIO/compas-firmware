@@ -63,9 +63,36 @@ static uint8_t prepared_rhythms[BOARD_RHYTHM_SLOTS_BYTES];
 uint8_t *bench_rhythm_slots_buffer(void) { return prepared_rhythms; }
 unsigned bench_rhythm_slots_size(void) { return sizeof prepared_rhythms; }
 static uint8_t portable_rhythm[BOARD_RHYTHM_BYTES];
+#ifdef COMPAS_CPS7
+static uint8_t portable_timing[CPS7_TIMING_BYTES],take_view[CPS7_TIMING_BYTES];
+uint8_t *bench_timing_buffer(void) { return portable_timing; }
+unsigned bench_timing_size(void) { return sizeof portable_timing; }
+uint8_t *bench_take(void) { board_take_export(take_view);return take_view; }
+unsigned bench_timing_command(unsigned command,unsigned a,unsigned b)
+{
+    static const uint8_t commands[]={BOARD_TIGHTEN,BOARD_HIT_OFFSET,BOARD_HIT_FLAM,
+                                    BOARD_SEQ_SELECT,BOARD_SEQ_STEP,BOARD_REC};
+    if(command>=sizeof commands || a>255 || b>255)return CP_RANGE;
+    unsigned reply=board_submit((BoardCommand){commands[command],(uint8_t)a,(uint8_t)b});
+    if(!reply && command==3 && a<RACK_SOUNDS) {panel.rack_sound=(uint8_t)a;panel.page=PANEL_RACK;panel.rack_edit=1;}
+    return reply;
+}
+unsigned bench_timing_state(void)
+{
+    BoardView v=board_view(0);
+    return v.rack_sequence_sound|cp_status(CP_STEP_COUNT)<<8|(unsigned)v.result<<16|
+           (board_recording(v)?1u<<24:0u)|(v.piano?1u<<25:0u);
+}
+#endif
 uint8_t *bench_rhythm_buffer(void) { return portable_rhythm; }
 unsigned bench_rhythm_size(void) { return sizeof portable_rhythm; }
-unsigned bench_rhythm_export(void) { return board_rhythm_export(portable_rhythm,sizeof portable_rhythm); }
+unsigned bench_rhythm_export(void) {
+#ifdef COMPAS_CPS7
+    board_take_export(take_view);
+    if(take_view[1] || take_view[2])return CP_BAD_PROJECT; /* use a v3 show to preserve the take */
+#endif
+    return board_rhythm_export(portable_rhythm,sizeof portable_rhythm);
+}
 unsigned bench_rhythm_import(void)
 {
     unsigned code=board_rhythm_import(portable_rhythm,sizeof portable_rhythm);
@@ -89,6 +116,11 @@ unsigned bench_boot(unsigned prepared)
 #endif
     if((prepared&1) && !board_store_load(prepared_set)) return 0;
     if((prepared&2) && board_rhythm_slots_load(prepared_rhythms,sizeof prepared_rhythms)) return 0;
+#ifdef COMPAS_CPS7
+    if((prepared&8) && board_expression_load(portable_timing))return 0;
+#else
+    if(prepared&8)return 0;
+#endif
     return board_submit((BoardCommand){BOARD_CUE,0,0})==CP_OK;
 }
 #ifdef COMPAS_HANAN
@@ -153,8 +185,12 @@ unsigned bench_show_export(void)
     unsigned code=board_submit((BoardCommand){BOARD_SAVE,v.song,0});
     if(code) return code;
     bench_audio();
-    if(board_view(0).result!=BOARD_SESSION) return CP_BUSY;
+    if(board_view(0).result!=BOARD_SESSION) return board_view(0).result?board_view(0).result:CP_BUSY;
     if(!board_store_snapshot(prepared_set)) return CP_BUSY;
+#ifdef COMPAS_CPS7
+    unsigned timing_error=board_expression_export(portable_timing);
+    if(timing_error)return timing_error;
+#endif
     return board_rhythm_slots_export(prepared_rhythms,sizeof prepared_rhythms);
 }
 BenchView *bench_snapshot(void) { return &snapshot; }

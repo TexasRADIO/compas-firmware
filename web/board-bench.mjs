@@ -19,7 +19,7 @@ function copySet(board,payload) {
 function fileBusy(busy) {
   for(const id of ['save-show','save-show-text','save-rhythm','open-rhythm','open-set','rehearsal-set']) $(id).disabled=busy;
 }
-function renderBoard(payload,rhythms) {
+function renderBoard(payload,rhythms,timing) {
   const board=new WebAssembly.Instance(module).exports;
   if (payload) {
     copySet(board,payload);
@@ -28,7 +28,11 @@ function renderBoard(payload,rhythms) {
       new Uint8Array(board.memory.buffer,board.bench_rhythm_slots_buffer(),rhythms.length).set(rhythms);
     }
   }
-  if (!board.bench_boot(Number(Boolean(payload))|(rhythms?2:0)|(startupHanan?4:0))) throw Error('The board rejected the prepared set.');
+  if(timing) {
+    if(!board.bench_timing_size || timing.length!==board.bench_timing_size())throw Error('This player cannot load expressive timing.');
+    new Uint8Array(board.memory.buffer,board.bench_timing_buffer(),timing.length).set(timing);
+  }
+  if (!board.bench_boot(Number(Boolean(payload))|(rhythms?2:0)|(startupHanan?4:0)|(timing?8:0))) throw Error('The board rejected the prepared set.');
   if(kitSettings) {
     board.bench_kit_restore?.(...kitSettings.slice(0,4));
     board.bench_kit_level?.(kitSettings[4]??100);
@@ -43,8 +47,8 @@ function decodeSet(set) {
 const bookmark=location.hash.slice(1);
 const linkedRehearsal=Object.hasOwn(rehearsalSets,bookmark) ? rehearsalSets[bookmark] : undefined;
 const initialSet=linkedRehearsal?.set ?? startupSet;
-let {payload:preparedSet,rhythms:preparedRhythms}=initialSet ? decodeSet(initialSet) : {};
-let board=renderBoard(preparedSet,preparedRhythms), pendingSet, pendingRhythm, pendingShow;
+let {payload:preparedSet,rhythms:preparedRhythms,timing:preparedTiming}=initialSet ? decodeSet(initialSet) : {};
+let board=renderBoard(preparedSet,preparedRhythms,preparedTiming), pendingSet, pendingRhythm, pendingShow;
 $('set-name').textContent=linkedRehearsal?.name ?? startupName;
 const screen=$('screen').getContext('2d');
 const picture=screen.createImageData(240,240);
@@ -146,6 +150,8 @@ function connectAudioNode(context, candidate) {
     node.onprocessorerror=()=>reject(Error('The audio engine did not start.'));
   });
   node.port.onmessage=({data})=>{
+    if(data.take) {renderTiming(data.take,data.takeState);return;}
+    if(data.timingResult!==undefined) {$('take-status').textContent='Timing control was refused. Try again after the current change.';return;}
     if(data.cueResult) {
       $('message').textContent='Song cue could not be queued. Tap the song again.';
       return;
@@ -153,15 +159,17 @@ function connectAudioNode(context, candidate) {
     if(data.showResult !== undefined) {
       pendingShow=false;fileBusy(false);
       if(data.showResult) {
-        $('message').textContent=data.showResult===2?'Press STOP before saving a show.':data.showResult===5?'Choose a set slot with GLO, then SAVE this rhythm before saving the show.':'Unable to save show. Let the current control change finish and try again.';
+        $('message').textContent=data.showResult===13?'Show timing is full (128 edited hits). Remove edits or replace another slot; nothing was overwritten.':data.showResult===2?'Press STOP before saving a show.':data.showResult===5?'Choose a set slot with GLO, then SAVE this rhythm before saving the show.':'Unable to save show. Let the current control change finish and try again.';
       } else {
-        const dataFile=serializeShow(data.showSet,data.showRhythms);
+        try {
+        const dataFile=serializeShow(data.showSet,data.showRhythms,data.showTiming);
         const asText=showAsText;showAsText=false;
         const blob=asText?new Blob([showToText(showPayload(dataFile))],{type:'text/plain'}):
           new Blob([JSON.stringify(dataFile)],{type:'application/json'});
         const url=URL.createObjectURL(blob),link=document.createElement('a');
         link.href=url;link.download=asText?'Compas-show.txt':'Compas.cpshow';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
         $('message').textContent='Show saved: song slots, attached rhythms and current edits. Reopening starts at the first slot.';
+        } catch(error) {showAsText=false;$('message').textContent=error.message;}
       }
       return;
     }
@@ -172,7 +180,7 @@ function connectAudioNode(context, candidate) {
       if(data.rhythmResult) {
         const why={1:'Another control change is pending. Try again.',2:'Press STOP before opening a rhythm.',
           3:'Choose a groove rather than a written score.',4:'Choose a groove with the same meter as this rhythm.',
-          5:'This rhythm file is invalid or damaged.',8:'Audio fault; restart the instrument.'};
+          5:data.rhythmAction==='export'?'Use Save show (.cpshow) to preserve expressive timing.':'This rhythm file is invalid or damaged.',8:'Audio fault; restart the instrument.'};
         $('message').textContent=(why[data.rhythmResult] || 'Rhythm request failed.')+' Current pattern kept.';
       } else if(data.rhythmAction==='export') {
         const blob=new Blob([data.rhythmPayload],{type:'application/octet-stream'});
@@ -228,7 +236,7 @@ async function startAudio() {
     source.start();
     const resumed=audioDeadline(audio.resume(),'The browser did not enable audio. Open this page in Safari and tap PLAY again.');
     resumed.catch(()=>{});
-    const options={module,preparedSet,preparedRhythms,standbySong,startupHanan,kitSettings};
+    const options={module,preparedSet,preparedRhythms,preparedTiming,standbySong,startupHanan,kitSettings};
     let compatibility=false;
     try {
       if(!audio.audioWorklet) throw Error('AudioWorklet is unavailable.');
@@ -282,6 +290,7 @@ function acceptSet(requested) {
   board=requested.board;
   preparedSet=requested.payload;
   preparedRhythms=requested.rhythms;
+  preparedTiming=requested.timing;
   standbySong=0;
   renderRunningOrder();
   keys=0;
@@ -293,11 +302,11 @@ async function requestSet(name, read) {
   fileBusy(true);
   $('message').textContent='Loading set…';
   try {
-    const {payload,rhythms}=decodeSet(await read());
-    const requested={payload,rhythms,board:renderBoard(payload,rhythms),name};
+    const {payload,rhythms,timing}=decodeSet(await read());
+    const requested={payload,rhythms,timing,board:renderBoard(payload,rhythms,timing),name};
     if (node) {
       pendingSet=requested;
-      node.port.postMessage({loadSet:payload,loadRhythms:rhythms});
+      node.port.postMessage({loadSet:payload,loadRhythms:rhythms,loadTiming:timing});
     } else {
       acceptSet(requested);
       showStandby();
@@ -439,10 +448,10 @@ orderInput.onchange=async()=>{
   orderInput.disabled=true;
   try {
     if(file.size>65536) throw Error('Show file is too large.');
-    const {payload,rhythms}=showPayload(JSON.parse(await file.text()));
+    const {payload,rhythms,timing}=showPayload(JSON.parse(await file.text()));
     const order=showSongSlots(payload);
-    renderBoard(payload,rhythms);
-    showDraft={payload,rhythms,order,name:file.name};
+    renderBoard(payload,rhythms,timing);
+    showDraft={payload,rhythms,timing,order,name:file.name};
     renderShowOrder();
     orderExport.disabled=false;
     orderMessage('Opened '+order.length+' songs from '+file.name+'.');
@@ -585,3 +594,45 @@ updateKeys();
 $('transport').disabled=false;
 $('enable').disabled=false;
 $('message').textContent='Press PLAY to start. Enable audio separately for finger drumming.';
+let latestTake,latestTakeState=0;
+function renderTiming(take,state) {
+  latestTake=take;latestTakeState=state;
+  const steps=(state>>>8)&255,supported=(steps===16 || steps===32) && !(state&(1<<25));
+  $('take-step').max=steps===16?16:32;
+  if(+$('take-step').value>+$('take-step').max)$('take-step').value=$('take-step').max;
+  $('take-lane').value=String(state&255);
+  const step=Math.max(0,Math.min(31,+$('take-step').value-1)),key=(state&255)*32+step;
+  let offset=0,flam=false;
+  for(let i=0;i<take[1];++i) {
+    const at=18+3*i,word=take[at]|take[at+1]<<8|take[at+2]<<16;
+    if((word&8191)===key){offset=((word>>>13)&127)-48;flam=Boolean(word&(1<<20));break;}
+  }
+  for(const id of ['take-lane','take-step','take-offset','take-tighten','take-flam','take-hit','take-record'])$(id).disabled=!supported;
+  if(document.activeElement!==$('take-offset'))$('take-offset').value=offset;
+  if(document.activeElement!==$('take-tighten'))$('take-tighten').value=take[2];
+  $('take-offset-value').value=`${offset>0?'+':''}${offset} / 96 step`;
+  $('take-tighten-value').value=take[2]+'%';$('take-flam').checked=flam;
+  $('take-record').setAttribute('aria-pressed',Boolean(state&(1<<24)));
+  const error=(state>>>16)&255;
+  $('take-status').textContent=!supported?'727 timing edits use 16/32-step grooves. Compound-meter arrangements keep their existing role editor.':
+    error===13?'Timing capacity reached. Remove an edit or save over a different slot. Existing music is kept.':
+    error===4?'Add a hit on this step before changing its timing.':
+    `${take[1]} edited ${take[1]===1?'hit':'hits'} in this take. Save to a song slot, then Save show to export.`;
+}
+if(board.bench_take) {
+  $('expressive-controls').hidden=false;
+  const sounds=['High bongo','Low bongo','Muted conga','Open conga','Low conga','High timbale','Low timbale','High agogo','Low agogo','Cabasa','Maracas','Short whistle','Long whistle','Quijada','Star chime'];
+  for(const [i,label] of sounds.entries())$('take-lane').add(new Option(label,i));
+  const command=(c,a,b=0)=>{
+    if(!node){$('take-status').textContent='Enable audio before editing timing.';return;}
+    node.port.postMessage({timingCommand:[c,a,b]});
+  };
+  const step=()=>Math.max(0,Math.min(31,(+$('take-step').value||1)-1));
+  $('take-lane').onchange=()=>command(3,+$('take-lane').value);
+  $('take-step').onchange=()=>{if(latestTake)renderTiming(latestTake,latestTakeState);};
+  $('take-offset').onchange=()=>command(1,step(),+$('take-offset').value+48);
+  $('take-tighten').onchange=()=>command(0,+$('take-tighten').value);
+  $('take-flam').onchange=()=>command(2,step(),+$('take-flam').checked);
+  $('take-hit').onclick=()=>command(4,+$('take-lane').value,step());
+  $('take-record').onclick=()=>command(5,latestTakeState&(1<<24)?0:+$('take-lane').value+1);
+}
