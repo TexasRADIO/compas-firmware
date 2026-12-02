@@ -99,7 +99,7 @@ audio=''.join(f'<section><h3>{title}</h3><audio controls preload="none" src="lis
 # the ZIP contents against those bytes. ZIP is outside the directory it packs.
 sums={str(f.relative_to(out)):sha(f) for f in sorted(out.rglob('*')) if f.is_file()}
 (out/'SHA256SUMS').write_text(''.join(f'{digest}  {name}\n' for name,digest in sums.items()))
-archive=out.with_suffix('.zip');assert not archive.exists()
+archive=out.parent/(out.name+'.zip');assert not archive.exists()
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  for f in sorted(out.rglob('*')):
   if f.is_file():z.write(f,str(Path(out.name)/f.relative_to(out)))
