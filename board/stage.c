@@ -1047,6 +1047,9 @@ static uint16_t order_rows, rack_dirty, rack_batch;
 static uint8_t rack_loop_grid;
 #endif
 static uint8_t rack_header_pending;
+#ifdef COMPAS_CPS7
+static uint32_t rack_header_at;
+#endif
 /* Beat decoration that arrives during a full redraw waits for it to finish
  * (R3: it used to add 4,634 pixels, about 6 ms of wire time, to the page). */
 static uint32_t deferred_beat_jobs;
@@ -1845,11 +1848,24 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
         rack_dirty|=(next.rack_press^model.rack_press)|(next.rack_ripple^model.rack_ripple)|
             (next.rack_cut^model.rack_cut);
         if((next.rack_last&15u)!=(model.rack_last&15u)) rack_header_pending=1;
-        if(rack_header_pending && !(change&(1u<<RACK_LOOP)) && !(jobs&(1u<<RACK_PADS))) {
+        if(rack_header_pending && !(change&(1u<<RACK_LOOP)) && !(jobs&(1u<<RACK_PADS))
+#ifdef COMPAS_CPS7
+           && now-rack_header_at>=480000u
+#endif
+           ) {
             change|=1u<<RACK_HEADER;
             rack_header_pending=0;
+#ifdef COMPAS_CPS7
+            rack_header_at=now;
+#endif
         }
-        if(!(jobs&(1u<<RACK_PADS)) && rack_dirty) {
+        if(!(jobs&(1u<<RACK_PADS)) && rack_dirty
+#ifdef COMPAS_CPS7
+           /* The name and pad animations remain distinct bounded updates.
+            * Coalesce names to 20 ms so dense hits cannot starve pad redraws. */
+           && !(change&(1u<<RACK_HEADER))
+#endif
+           ) {
             unsigned limit=(change&((1u<<RACK_HEADER)|(1u<<RACK_LOOP)))?1u:
 #ifdef COMPAS_CPS7
                 2u; /* dense flams: leave compute headroom for an audio IRQ */
