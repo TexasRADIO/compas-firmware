@@ -27,7 +27,11 @@ build/test-board-dac: tests/board-dac.c board/board.h src/engine.h
 build/test-board-editor: tests/board-editor.c board/editor.inc board/editor_gen.h board/board.h src/engine.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -g -fsanitize=address,undefined -Iboard -Isrc tests/board-editor.c -o $@
-test: all build/test build/test-provision build/test-provision-transfer build/test-recovery-guard build/test-board-dac build/test-board-editor
+build/test-expressive-timing: tests/board-expressive-timing.c board/expressive-timing.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -g -fsanitize=address,undefined -Iboard tests/board-expressive-timing.c -o $@
+test: all build/test build/test-provision build/test-provision-transfer build/test-recovery-guard build/test-board-dac build/test-board-editor build/test-expressive-timing
+	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-expressive-timing
 	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-board-editor
 	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-board-dac
 	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-recovery-guard
@@ -50,7 +54,8 @@ test: all build/test build/test-provision build/test-provision-transfer build/te
 	CC="$(CC)" WASM_CC="$(WASM_CC)" sh tools/standin-check.sh
 # Compiled-board tests, golden frames and the native replay on the STAND-IN bank
 # (build/standin). Needs no COMP_STUDIO and never touches the real build/board.
-board-check:
+board-check: build/test-expressive-timing
+	UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 ./build/test-expressive-timing
 	python3 tools/strings.py
 	python3 -B tests/test_board_usb_messages.py
 	$(CC) -std=c11 -Wall -Wextra -Werror -Iboard tests/board-sideman.c -o build/test-sideman && build/test-sideman
@@ -69,7 +74,7 @@ package-check:
 serve: build/engine.wasm
 	python3 -m http.server --bind 127.0.0.1 8765
 clean:
-	rm -f build/engine.wasm build/compas build/test build/test-provision build/test-provision-transfer build/test-recovery-guard build/score.inc
+	rm -f build/engine.wasm build/compas build/test build/test-provision build/test-provision-transfer build/test-recovery-guard build/test-expressive-timing build/score.inc
 	rm -rf build/standin build/golden-trace.txt
 
 .PHONY: review board-recovery-review firmware-release
