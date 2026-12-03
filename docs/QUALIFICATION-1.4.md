@@ -1,6 +1,6 @@
 # Compás 1.4 qualification — updated 3 December 2026
 
-Status: RELEASE HELD pending remaining qualification and publication. The original package/journal overlap is corrected. Both corrected packages pass packaged SAVE/reboot on both virtual flash chips. On the corrected English package, Joe confirmed SET SAVED and tempo 101 recalled after physical power-off/on. Expressive timing recall and corrected Spanish physical checks remain open. See [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md).
+Status: RELEASE HELD pending output-level and LED/keyboard qualification, remaining panel checks and publication. The original package/journal overlap is corrected. Both corrected packages pass packaged SAVE/reboot on both virtual flash chips. On the corrected English package, Joe confirmed SET SAVED and tempo 101 recalled after physical power-off/on. Expressive timing recall and corrected Spanish physical checks remain open. See [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md).
 
 The final EN/ES XIP images differ from the fully qualified foundation images only at byte 89736: the last updater-identity digit changes from 3 to 4. Each file has exactly one changed byte; machine instructions, sound data, displays and storage logic are unchanged. Per-language comparisons and final receipts are in `qualification-1.4/`.
 
@@ -50,8 +50,7 @@ roundtrip must not be described as a stock-firmware return.
   bounded deployment and the final release tag remain pending.
 - Directory submissions wait for a verified publication receipt.
 
-Analogue output voltage and hardware IRQ counters were not measured in this
-session. Remote playback state and MIDI clock do not establish either.
+Joe reports the analogue output was barely audible into a PA at full gain. The corrected Q15-to-24-bit digital transfer is in this build, but no line-level capture has established the analogue voltage or explained the PA result. Joe also reports selected key lights blink during playback and upper-button labels are hard to read without illumination. BB-BOB R51 traced its own blink to a scan interrupt being starved during audio; Compás uses a foreground scanner, so the fix needs a separate scan-rate measurement and design. These are release issues, not accepted behavior. No physical LED or analogue measurement is claimed here.
 
 ## Data portability limit
 
