@@ -37,8 +37,12 @@ Firmware installation still clears user shows, as documented.
 - Exact corrected packages pass boot, identity and PLAY/STOP on both virtual chips.
 - Application code/data hashes are unchanged; earlier code timing receipts are
   retained with that scope. These package hashes are new candidates.
-- Physical corrected-package SAVE/power-cycle, final bilingual installation
-  checks and publication are still pending. Do not propagate the previous pins.
+- Corrected English package installed through the normal updater; fresh identity
+  confirmed FM-1_92210004. Joe confirmed SET SAVED, switched power off/on, and
+  confirmed tempo 101 was recalled. This is a physical tempo-persistence pass,
+  not yet an expressive offset/flam/Tighten recall pass.
+- Expressive physical recall, corrected Spanish installation checks and
+  publication are still pending. Do not propagate the previous pins.
 
 `tools/board-packaged-store.py` uses the package's actual raw flash as its seed,
 including its encrypted padding and SDK configuration. It must not be replaced

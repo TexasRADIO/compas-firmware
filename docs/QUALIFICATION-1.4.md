@@ -1,6 +1,6 @@
 # Compás 1.4 qualification — updated 3 December 2026
 
-Status: RELEASE HELD. Joe's physical SAVE test on 3 December reported SAVED FOR SESSION. The original candidate has a package/journal overlap; its existing audio and USB results remain valid only within their recorded scope. Corrected packages require renewed packaged SAVE/reboot and physical qualification. See [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md). Publication, physical panel/SAVE-power-cycle checks and an exact official-V15 roundtrip remain uncompleted.
+Status: RELEASE HELD pending remaining qualification and publication. The original package/journal overlap is corrected. Both corrected packages pass packaged SAVE/reboot on both virtual flash chips. On the corrected English package, Joe confirmed SET SAVED and tempo 101 recalled after physical power-off/on. Expressive timing recall and corrected Spanish physical checks remain open. See [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md).
 
 The final EN/ES XIP images differ from the fully qualified foundation images only at byte 89736: the last updater-identity digit changes from 3 to 4. Each file has exactly one changed byte; machine instructions, sound data, displays and storage logic are unchanged. Per-language comparisons and final receipts are in `qualification-1.4/`.
 
@@ -9,11 +9,11 @@ The final EN/ES XIP images differ from the fully qualified foundation images onl
 | | English | Spanish |
 |---|---|---|
 | App bytes | 572,608 | 572,604 |
-| Journal-safe space remaining | 4,640 | 4,644 |
+| Space remaining after reserving journal and SDK metadata | 3,520 | 3,524 |
 | Package bytes | 610,086 | 610,086 |
 | Firmware identity | FM-1_92210004 | FM-1_92210004 |
 
-The packages reuse the exact loader/SDK envelope from pinned public Compás 1.3 English. The reference flash and full package are reconstructed byte for byte before packaging. No BB1 binary is required. Loader provenance remains BB1 BAND r85 / Felucca, with its existing GPL notices.
+The corrected packages reuse the exact loader and SDK bytes from pinned public Compás 1.3 English, with the SDK configuration relocated below the journal boundary. The reference flash and full package are reconstructed byte for byte before packaging. No BB1 binary is required. Loader provenance remains BB1 BAND r85 / Felucca, with its existing GPL notices. Corrected package pins and emulator receipts are in `qualification-1.4/store-fix-20261203/`.
 
 Package guards pass for both languages and reject altered boot heads, loaders, oversized flash and unpinned references. Both actual FWSC packages boot on virtual P25Q80 and UC25HQ80 devices, report the exact identity and default language, and complete PLAY/STOP with no audio misses, late halves or clipping.
 
@@ -21,7 +21,7 @@ Maximum-effects and live-edit strict workloads were rerun for both final identit
 
 Final live-edit R3: EN 118.630 ms / ES 115.946 ms. Final maximum/live-edit IRQ peak: 1.801 ms. The unchanged foundation DRIVE workload reaches 1.870 ms; the callback deadline is 2.901 ms, and the review headroom gate is 2.000 ms. R3 and foreground paint retain narrow margins under 120 ms and 20 ms respectively. No limits or SPI clock were raised.
 
-## Physical session — 3 December 2026
+## Earlier physical session — 3 December 2026, before package correction
 
 The English and Spanish final packages installed through the normal updater and
 reported `FM-1_92210004`. Each passed all 38 groove Start/Stop checks, seven
@@ -40,8 +40,10 @@ roundtrip must not be described as a stock-firmware return.
 
 ## Remaining before release promotion
 
-- Physical panel timing controls and CPS7 SAVE, power cycle and recall were not
-  exercised remotely; the existing emulator checks are separate evidence.
+- Physical tempo SAVE/power-cycle passed on corrected English. Offset, flam and
+  Tighten recall still need their own physical check; corrected Spanish package
+  installation has not yet been repeated. Earlier USB/audio passes above used
+  the previous packaging, with unchanged application bytes.
 - Exact official-V15 return remains untested on suitable stock-boot hardware.
   The current unit's independent bootloader must be preserved.
 - Installer/browser verification against final published hashes and live URLs,

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-03",
+  "packageSHA256": "f285a5e6bb417f41331bd678837cccc22110945d597ec6ef2d4eacd6b3650fef",
+  "identity": "FM-1_92210004",
+  "language": "en",
+  "sourceCommit": "660b554",
+  "evidenceType": "Joe physical panel and power-switch observations in this chat",
+  "saveMessage": "SET SAVED",
+  "savedTempo": 101,
+  "powerOffOn": true,
+  "recalledTempo": 101,
+  "tempoRecallPassed": true,
+  "expressiveTimingRecall": "not yet tested",
+  "analogueVoltage": "not measured",
+  "installLogSHA256": "506ac4d967809a27db357b44cd81e8ee13ba76952040f4ff07407054caf70a65"
+}
