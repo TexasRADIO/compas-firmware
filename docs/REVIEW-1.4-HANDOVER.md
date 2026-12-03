@@ -33,7 +33,7 @@ regions within the unchanged foreground budget; no SPI clock change.
 - A selected hit can have a 16 ms, 55%-gain grace stroke. This is a fixed review
   flam, capped to a quarter of a step; it is not an adjustable ratchet.
 - Native SEQ cycles pads → steps → timing → pads. Timing mode uses K1 sound,
-  K2 step, K3 early/late, K4 Tighten; SCL toggles flam. First sixteen keys select
+  K2 step, K3 early/late, K4 Tighten; the physical SEL button toggles flam. First sixteen keys select
   a step, OCT−/+ chooses bar. The existing step page still toggles hits.
 - CPS7 preserves 128 edited hits across the sixteen-song show and a Tighten
   amount per slot. Capacity refusal is atomic. Old CPS1–6 data remain readable.

@@ -2,6 +2,8 @@
   "schema": "compas-release/v1",
   "product": "Comp\u00e1s",
   "version": "1.4",
+  "candidateBuild": "RC5",
+  "binarySourceCommit": "e6210d168e3691cbb12be0e1e4c8e6cce05c6bc8",
   "promotedCandidate": null,
   "firmwareIdentity": "FM-1_92210004",
   "sharedEditorIncluded": false,
@@ -17,21 +19,21 @@
       "file": "compas-1.4-en.fwsc",
       "defaultLanguage": "en",
       "bytes": 610086,
-      "sha256": "baf9a9ecabe03117835293cbfeebc69cabc4977848ac579342d4e973bffc36ad",
-      "applicationSHA256": "8bd411e7ce06a0f89c97f0b39072557750f24f5792da0f5ccb3720e90428ea72"
+      "sha256": "3835c38a62d78cbe2d2f3d33816716cb85b345cebc8857c942098b4f5d8b8f9d",
+      "applicationSHA256": "0d28095c0728b19bbc69ee72984e0ca434b3c6ec2c7f64e3569d2343bec21a33"
     },
     "es": {
       "file": "compas-1.4-es.fwsc",
       "defaultLanguage": "es",
       "bytes": 610086,
-      "sha256": "68ab94cde1cab3f8cb0f5f2276c6da6f134412f7f53584e5d1380ec044f819dd",
-      "applicationSHA256": "ff0df74e21b191f2d5c7d40ad2b8c9693f5eeea6af0d78398c97cdbaf6b2ed40"
+      "sha256": "21f36c9b9672bd752832e0bb7a77732f49587e1246ba9de6461f4cf3ab0a571a",
+      "applicationSHA256": "8d1c29a863b304c7912bb824220dfe870186bb34ee03c5cbe5833fcfb99dda4d"
     }
   },
   "application": {
-    "bytes": 572608,
-    "journalSafeLimitBytes": 577248,
-    "freeBytes": 4640,
+    "bytes": 573372,
+    "journalSafeLimitBytes": 576128,
+    "freeBytes": 2756,
     "writeRange": [
       "0x4000",
       "0x93000"
@@ -42,21 +44,21 @@
     ],
     "byLanguage": {
       "en": {
-        "bytes": 572608,
-        "slot": 577248,
-        "free": 4640,
-        "sha256": "8bd411e7ce06a0f89c97f0b39072557750f24f5792da0f5ccb3720e90428ea72"
+        "bytes": 573372,
+        "slot": 576128,
+        "free": 2756,
+        "sha256": "0d28095c0728b19bbc69ee72984e0ca434b3c6ec2c7f64e3569d2343bec21a33"
       },
       "es": {
-        "bytes": 572604,
-        "slot": 577248,
-        "free": 4644,
-        "sha256": "ff0df74e21b191f2d5c7d40ad2b8c9693f5eeea6af0d78398c97cdbaf6b2ed40"
+        "bytes": 573368,
+        "slot": 576128,
+        "free": 2760,
+        "sha256": "8d1c29a863b304c7912bb824220dfe870186bb34ee03c5cbe5833fcfb99dda4d"
       }
     }
   },
   "updateLoader": {
-    "origin": "BB1 BAND r85",
+    "origin": "retained Compás 1.3 updater; historical BB1 BAND r85 provenance",
     "sha256": "a48ee499520cb16750e2504264bd8a8cd3e13ea953bbf319537cb840eb0d2115"
   },
   "persistentShows": true,
@@ -66,13 +68,14 @@
     "packageProtectedRegions": "pass, pinned Comp\u00e1s 1.3 reference plus mutation refusals",
     "packagedBootBothFlashChips": "pass, both languages",
     "virtualUsb": "pass, nine cases per language",
-    "physicalEnglishAndSpanishUsbTransportClock": "pass on 2026-12-03: both packages, all 38 grooves, seven clock cases each, 120-second effects-on soak each",
+    "physicalEnglishAndSpanishUsbTransportClock": "pass on 2026-12-03: RC5 EN and ES each played all 38 grooves and seven clock cases; EN effects soak 120.59 s, ES effects soak 10.51 s",
     "physicalV15RoundTripForExactCandidate": "not attempted: current independent m-bootloader head differs from official V15; boot-head protection retained",
-    "physicalControlsAndSavePowerCycle": "not exercised in this remote USB session",
-    "analogueOutputAndPaLevel": "unmeasured",
-    "physicalProtocol14MeterAndEnergy": "pass, both languages: meter/pulse snapshot and Energy queue/cancel/land",
-    "physicalCompas13RoundTrip": "pass: 1.4 ES -> pinned public 1.3 EN -> exact 1.4 EN"
+    "physicalControlsAndSavePowerCycle": "basic tempo SAVE/power-cycle passed on an earlier corrected candidate; RC5 expressive offset/flam/TIGHTEN and panel recall remain open",
+    "analogueOutputAndPaLevel": "RC5 VOLUME-zero Harrison floor measured; VOLUME-100 paired capture, loudness and listening remain open",
+    "physicalMatrixScan": "pass on 2026-12-03: 4995.9 scans/s stopped and 4995.6 scans/s at 180 BPM maximum effects, all measured gaps 150-300 us; visual readability remains open",
+    "physicalProtocol14MeterAndEnergy": "ES RC5 passed meter/pulse snapshots and Energy queue/cancel/land; EN RC5 semantic check not repeated",
+    "physicalCompas13RoundTrip": "passed on earlier corrected 1.4 candidate; exact RC5 to 1.3 return not repeated; protected return path retained"
   },
-  "releaseStatus": "candidate-physical-usb-qualified-publication-pending",
+  "releaseStatus": "candidate-scan-qualified-pa-visual-expressive-save-pending",
   "showFormat": "CPS7 / cpshow v3"
 }

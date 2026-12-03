@@ -1,8 +1,10 @@
 # Compás 1.4 RC5 — louder output, physical release held
 
 Source branch: `loudoun-hq/compas-output-gain-20261203`, based on RC4 `9db5ca6`.
-RC5 has not been installed on an FM-1 or published. The unit still has the
-earlier corrected English 1.4 candidate, and its physical VOLUME is zero.
+This document records the offline gain build. RC5 was subsequently installed
+and tested on the FM-1 in both languages, then returned to English RC5 with
+VOLUME zero. See [the physical receipt](RC5-PHYSICAL-20261203.md). It has not
+been published.
 
 ## Why this build exists
 
@@ -86,21 +88,22 @@ must be backed up through a compatible route before updating.
 
 ## Physical gates still open
 
-1. Obtain exclusive device access and reverify the exact target, independent
-   m-bootloader recovery route, package identity/ranges and pinned compatible
-   Compás 1.3 return. Do not bypass the official V15 head guard; this unit's
-   m-bootloader head differs from official V15.
-2. Install RC5, check boot and actual panel behavior, then compare the same
-   Harrison inputs/gain/cable with VOLUME 100 against the prior -29 dBFS
-   capture. Confirm musical loudness and listen for pumping, harshness and
-   balance, including Kumbia solo/layer and the busiest groove. Meter readings
-   are relative until the interface is calibrated for volts/dBu.
-3. Measure actual stopped/playing matrix scan cadence and check the step-key
-   stability and upper-button glow under play. The RC4 priority/5 kHz change
-   is not yet physically qualified on Compás.
-4. Finish the on-unit expressive offset/flam/TIGHTEN SAVE and power-cycle
+Exact RC5 EN/ES install, boot, grooves and clock have passed. The matrix scan
+was measured on this unit at 4,995.9 ticks/s stopped and 4,995.6 ticks/s
+playing at 180 BPM with maximum effects; the lab image was replaced by exact
+English RC5. See [the physical receipt](RC5-PHYSICAL-20261203.md).
+
+1. Compare the same Harrison inputs/gain/cable with RC5 VOLUME 100 against
+   the prior -29 dBFS capture. Confirm musical loudness and listen for
+   pumping, harshness and balance, including Kumbia solo/layer and the busiest
+   groove. Meter readings are relative until the interface is calibrated.
+2. Visually check step-key stability and upper-button label readability under
+   play. Scan cadence alone does not prove either.
+3. Finish the on-unit expressive offset/flam/TIGHTEN SAVE and power-cycle
    recall journey. The earlier physical basic tempo recall does not prove it.
-   Verify Spanish install, boot, language and a short play journey on the unit.
+
+The independent m-bootloader and compatible Compás 1.3 return path remain
+verified. Do not bypass the official V15 head guard on this unit.
 
 No publication, firmware-hub update or directory propagation follows from the
 offline results alone. The monitoring chat remains on hold pending the final

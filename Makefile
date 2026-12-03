@@ -4,7 +4,7 @@ CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -pedantic
 EXPORTS = init command status step level snapshot restore render pcm blob state_bytes
 WASM_FLAGS = $(foreach f,$(EXPORTS),-Wl,--export=cp_$(f))
 
-.PHONY: all test serve clean board-check package-check
+.PHONY: all test serve clean board-check package-check release-metadata-check
 all: build/engine.wasm build/compas
 build/score.inc: src/score.json repertoire/cr8000-conga-excerpts.json repertoire/afro-cuban-727-cells.json repertoire/merengue-727-cells.json repertoire/bolero-727-cells.json repertoire/tr727-step-write.json repertoire/colombian-cumbia-cells.json tools/score.py
 	python3 tools/score.py
@@ -89,6 +89,8 @@ COMPAS_REFERENCE ?= $(BB1_R85)
 package-check:
 	python3 -B tools/compas-pkg-assert.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)" --unit-store
 	python3 -B tests/compas-pkg-assert-test.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)"
+release-metadata-check:
+	python3 -B tools/release-metadata-check.py build/compas-1.4-pa-candidate
 serve: build/engine.wasm
 	python3 -m http.server --bind 127.0.0.1 8765
 clean:
