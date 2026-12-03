@@ -70,6 +70,14 @@ must be backed up through a compatible route before updating.
   exact identity and reported the correct language on both P25Q80 and UC25HQ80
   virtual chips. Each actual package saved two journal generations and recalled
   the latest after virtual reboot with all other flash regions unchanged.
+- The local installer review initially rejected RC5 because it still expected
+  the old `0x90000` flash geometry. Its policy now validates the `0x93000`
+  release layout, `0x8CA80` app slot and raw erased journal pages. EN and ES
+  mock Web MIDI journeys passed including an interrupted-loader resume and
+  return-to-stock fixture. Package negative tests refused a changed boot head,
+  loader, BTIF reach, occupied journal and unpinned reference. The local review
+  copy now follows the revised app-independent recovery rule and says plainly
+  that updating clears saved shows; this is not a deployed website change.
 - The real-bank browser WASM rebuilt, 17 standalone page modules parsed, and
   the 66-source conductor, timing screen, and v3 show export/import tests passed.
   Real-bank pixel parity found no change across 56 masked states in either

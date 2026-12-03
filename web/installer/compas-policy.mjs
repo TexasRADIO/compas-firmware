@@ -15,8 +15,9 @@ export async function validateCompasPackage(bytes, expectedSHA256) {
     throw new Error("The Compás package checksum differs.");
   const pkg = new Package(bytes);
   if (pkg.appBase !== 0x4000 || pkg.appOff !== 0x4120 ||
-      pkg.app.size !== 0x8AFBC || pkg.flashSize !== 0x90000)
-    throw new Error("The package does not preserve the Compás show area.");
+      pkg.app.size !== 0x8CA80 || pkg.flashSize !== 0x93000 ||
+      pkg.flash.subarray(0x91000, 0x93000).some(value => value !== 0xFF))
+    throw new Error("The package does not match the Compás app and erased-journal layout.");
   return { product: pkg.product, image: logicalImage(bytes) };
 }
 
