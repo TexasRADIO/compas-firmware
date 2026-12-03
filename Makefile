@@ -90,7 +90,7 @@ package-check:
 	python3 -B tools/compas-pkg-assert.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)" --unit-store
 	python3 -B tests/compas-pkg-assert-test.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)"
 release-metadata-check:
-	python3 -B tools/release-metadata-check.py build/compas-1.4-pa-candidate
+	python3 -B tools/release-metadata-check.py
 serve: build/engine.wasm
 	python3 -m http.server --bind 127.0.0.1 8765
 clean:

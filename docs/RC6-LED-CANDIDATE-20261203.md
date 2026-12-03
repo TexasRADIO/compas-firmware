@@ -1,6 +1,6 @@
 # Compás 1.4 RC6 — upper-button light candidate
 
-3 December 2026. This is an **offline candidate**, not a physical install or
+3 December 2026. This is a physically installed **release candidate**, not a
 release. Binary source is `6727818a7a8ce81e1e500c0430c8081a8560b140`.
 The change keeps a low LED glow under the upper buttons between their
 middle-level pulses and shortens that pulse cycle from five to four matrix
@@ -29,8 +29,10 @@ This checks one non-silent journey, not every groove or analogue output. The
 full receipts and raw comparisons are retained in
 `build/compas-1.4-led-candidate/` in the local review worktree.
 
-The exact RC5 physical EN/ES groove, clock, effects and scan results remain
-valid as RC5 evidence only. RC6 still needs an exact-device recovery/return
-preflight and physical visual qualification. The paired Harrison VOLUME-100
-capture, listening, and native OFFSET/FLAM/TIGHTEN SAVE/power-cycle are open.
+RC6's exact-device recovery/return and package-range preflight passed. Its
+English and Spanish packages each passed physical USB groove, clock, transport
+and bounded effects-on runs; see [the RC6 physical receipt](RC6-PHYSICAL-20261203.md).
+The exact RC5 physical scan result remains RC5 evidence only. RC6's visual
+key/button qualification, paired Harrison VOLUME-100 capture, listening, and
+native OFFSET/FLAM/TIGHTEN SAVE/power-cycle are open.
 No tag, GitHub release, website deployment or directory update has occurred.

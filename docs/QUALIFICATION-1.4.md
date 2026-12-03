@@ -1,6 +1,6 @@
 # Compás 1.4 qualification — updated 3 December 2026
 
-Status: RELEASE HELD pending PA output-level, visual LED/keyboard qualification, expressive panel SAVE/power-cycle and publication. The current RC6 candidate has passed offline real-bank, package-boot and strict audio checks; it has not been installed. The original package/journal overlap is corrected. On an earlier corrected English package, Joe confirmed SET SAVED and tempo 101 recalled after physical power-off/on. RC5 passed exact English and Spanish physical USB groove, clock and transport checks. A subsequent lab-only RC5 physical scan measured 4,995.9 ticks/s stopped and 4,995.6 ticks/s playing with no long gaps; exact English RC5 was restored, stopped at VOLUME zero. This does not establish RC6 PA loudness, visual LED behavior or native expressive recall. See [the RC6 offline receipt](RC6-LED-CANDIDATE-20261203.md), [the RC5 physical receipt](RC5-PHYSICAL-20261203.md), [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md).
+Status: RELEASE HELD pending PA output-level, visual LED/keyboard qualification, expressive panel SAVE/power-cycle and publication. The current RC6 candidate has passed offline real-bank, package-boot and strict audio checks. Its exact English and Spanish packages also passed physical USB groove, clock, transport and bounded effects-on runs on 3 December; English RC6 was restored stopped. The original package/journal overlap is corrected. On an earlier corrected English package, Joe confirmed SET SAVED and tempo 101 recalled after physical power-off/on. A lab-only RC5 scan measured 4,995.9 ticks/s stopped and 4,995.6 ticks/s playing with no long gaps. This does not establish RC6 PA loudness, visual LED behavior or native expressive recall. See [the RC6 physical receipt](RC6-PHYSICAL-20261203.md), [the RC6 offline receipt](RC6-LED-CANDIDATE-20261203.md), [the RC5 physical receipt](RC5-PHYSICAL-20261203.md), [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md).
 
 The earlier corrected EN/ES XIP images differed from the qualified foundation images only at byte 89736: the last updater-identity digit changed from 3 to 4. RC5 is a later build with output gain and matrix-light changes; its audio, display and memory evidence is in [the RC5 handover](RC5-PA-LEVEL-HOLD-20261203.md), with its hardware scope in the RC5 physical receipt. The one-byte statement does not describe RC5. Per-language receipts for the earlier package remain in `qualification-1.4/`.
 
@@ -13,7 +13,7 @@ The earlier corrected EN/ES XIP images differed from the qualified foundation im
 | Package bytes | 610,086 | 610,086 |
 | Firmware identity | FM-1_92210004 | FM-1_92210004 |
 
-RC5 has 573,372/573,368 app bytes (EN/ES), leaving 2,756/2,760 bytes of app space. Its exact 610,086-byte package hashes are in [the RC5 physical receipt](RC5-PHYSICAL-20261203.md). The current RC6 pins are in [the RC6 offline receipt](RC6-LED-CANDIDATE-20261203.md): 573,372 app bytes and 2,756 free in both languages. RC5's physical results must not be assigned to RC6.
+RC5 has 573,372/573,368 app bytes (EN/ES), leaving 2,756/2,760 bytes of app space. Its exact 610,086-byte package hashes are in [the RC5 physical receipt](RC5-PHYSICAL-20261203.md). The current RC6 pins are in [the RC6 candidate receipt](RC6-LED-CANDIDATE-20261203.md): 573,372 app bytes and 2,756 free in both languages. RC6's on-unit scope is recorded separately in [its physical receipt](RC6-PHYSICAL-20261203.md).
 
 The corrected packages reuse the exact loader and SDK bytes from pinned public Compás 1.3 English, with the SDK configuration relocated below the journal boundary. The reference flash and full package are reconstructed byte for byte before packaging. No BB1 binary is required. Loader provenance remains BB1 BAND r85 / Felucca, with its existing GPL notices. Corrected package pins and emulator receipts are in `qualification-1.4/store-fix-20261203/`.
 
@@ -44,15 +44,15 @@ roundtrip must not be described as a stock-firmware return.
 
 - Physical tempo SAVE/power-cycle passed on an earlier corrected English build.
   RC6 offset, flam and Tighten recall still need their own physical check.
-  RC5 EN/ES groove, clock and transport passed, and the scan cadence held under
-  load; PA output and visual LED appearance still need physical assessment.
+  RC6 EN/ES groove, clock and transport passed; the RC5 scan cadence held under
+  load. RC6 PA output and visual LED appearance still need physical assessment.
 - Exact official-V15 return remains untested on suitable stock-boot hardware.
   The current unit's independent bootloader must be preserved.
 - Installer/browser verification against final published hashes and live URLs,
   bounded deployment and the final release tag remain pending.
 - Directory submissions wait for a verified publication receipt.
 
-Joe reports the earlier build was barely audible into a PA at full gain. RC5 added bounded digital make-up gain and retained the full Q15-to-24-bit DAC transfer; RC6 keeps that output path byte-identical in a strict packaged Play capture. Its VOLUME-100 connected-system level and analogue voltage remain unmeasured. Joe also reports selected key lights blink during playback and upper-button legends are hard to read. RC5's TIMER5 matrix scan held a stable 5 kHz under physical load. RC6 adds a continuous dim floor and faster pulse for upper-button legends, but its actual light appearance and readability still need a person at the panel. BB-BOB R51 is related engineering evidence, not proof of Compás behavior.
+Joe reports the earlier build was barely audible into a PA at full gain. RC5 added bounded digital make-up gain and retained the full Q15-to-24-bit DAC transfer; RC6 keeps that output path byte-identical in a strict packaged Play capture. A stopped RC6 Harrison capture at physical VOLUME zero measured −82.42/−81.75 dBFS peaks, confirming the input path and muted floor only. Its VOLUME-100 connected-system level and analogue voltage remain unmeasured. Joe also reports selected key lights blink during playback and upper-button legends are hard to read. RC5's TIMER5 matrix scan held a stable 5 kHz under physical load. RC6 adds a continuous dim floor and faster pulse for upper-button legends, but its actual light appearance and readability still need a person at the panel. BB-BOB R51 is related engineering evidence, not proof of Compás behavior.
 
 ## Data portability limit
 

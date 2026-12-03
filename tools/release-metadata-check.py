@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refuse stale Compás release metadata for a built bilingual candidate.
 
-Usage: python3 tools/release-metadata-check.py build/compas-1.4-pa-candidate
+Usage: python3 tools/release-metadata-check.py [CANDIDATE_DIR]
 This checks local package bytes and packager manifests; it does not publish.
 """
 import hashlib
@@ -10,10 +10,12 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-candidate = Path(sys.argv[1]) if len(sys.argv) == 2 else None
-if candidate is None or not candidate.is_dir():
+if len(sys.argv) > 2:
     raise SystemExit(__doc__)
 release = json.loads((root / 'RELEASE.json').read_text())
+candidate = Path(sys.argv[1]) if len(sys.argv) == 2 else root / release['candidateFolder']
+if not candidate.is_dir():
+    raise SystemExit('candidate directory missing: ' + str(candidate))
 version = release['version']
 build = release['candidateBuild'].lower()
 def require(ok, detail):
@@ -23,7 +25,9 @@ def require(ok, detail):
 for language in ('en', 'es'):
     name = f'compas-{version}-{build}-{language}'
     package = candidate / f'{name}.fwsc'
-    manifest = json.loads((candidate / f'{name}.json').read_text())
+    manifest_path = candidate / f'{name}.json'
+    require(package.is_file() and manifest_path.is_file(), language + ' candidate files in ' + str(candidate))
+    manifest = json.loads(manifest_path.read_text())
     raw = package.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     item = release['packages'][language]

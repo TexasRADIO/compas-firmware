@@ -3,6 +3,7 @@
   "product": "Comp\u00e1s",
   "version": "1.4",
   "candidateBuild": "RC6",
+  "candidateFolder": "build/compas-1.4-led-candidate",
   "binarySourceCommit": "6727818a7a8ce81e1e500c0430c8081a8560b140",
   "promotedCandidate": null,
   "firmwareIdentity": "FM-1_92210004",
@@ -68,14 +69,14 @@
     "packageProtectedRegions": "pass, pinned Comp\u00e1s 1.3 reference plus mutation refusals",
     "packagedBootBothFlashChips": "RC6 pass, both languages on virtual P25Q80 and UC25HQ80",
     "virtualUsb": "pass, nine cases per language",
-    "physicalEnglishAndSpanishUsbTransportClock": "pass on 2026-12-03: RC5 EN and ES each played all 38 grooves and seven clock cases; EN effects soak 120.59 s, ES effects soak 10.51 s",
+    "physicalEnglishAndSpanishUsbTransportClock": "pass on 2026-12-03: exact RC6 EN and ES each played all 38 grooves and seven clock cases; EN effects soak 20.67 s, ES effects soak 10.56 s; English RC6 restored stopped with language 0. Earlier RC5 EN/ES receipts remain separate",
     "physicalV15RoundTripForExactCandidate": "not attempted: current independent m-bootloader head differs from official V15; boot-head protection retained",
     "physicalControlsAndSavePowerCycle": "basic tempo SAVE/power-cycle passed on an earlier corrected candidate; RC6 expressive offset/flam/TIGHTEN and panel recall remain open",
-    "analogueOutputAndPaLevel": "RC5 VOLUME-zero Harrison floor measured; RC6 VOLUME-100 paired capture, loudness and listening remain open",
+    "analogueOutputAndPaLevel": "RC6 stopped VOLUME-zero Harrison peaks -82.42/-81.75 dBFS on two channels; VOLUME-100 paired capture, analogue level, loudness and listening remain open",
     "physicalMatrixScan": "RC5 pass on 2026-12-03: 4995.9 scans/s stopped and 4995.6 scans/s at 180 BPM maximum effects, all measured gaps 150-300 us; RC6 scan and visual readability remain open",
     "physicalProtocol14MeterAndEnergy": "ES RC5 passed meter/pulse snapshots and Energy queue/cancel/land; EN RC5 semantic check not repeated",
     "physicalCompas13RoundTrip": "passed on earlier corrected 1.4 candidate; exact RC5 and RC6 to 1.3 return not repeated; protected return path retained"
   },
-  "releaseStatus": "candidate-rc6-offline-pass-physical-pa-visual-expressive-save-pending",
+  "releaseStatus": "candidate-rc6-en-es-physical-transport-pass-pa-visual-expressive-save-pending",
   "showFormat": "CPS7 / cpshow v3"
 }
