@@ -1,10 +1,10 @@
 # Compás 1.4 qualification — updated 3 December 2026
 
-Status: RELEASE HELD pending output-level and LED/keyboard qualification, remaining panel checks and publication. The original package/journal overlap is corrected. Both corrected packages pass packaged SAVE/reboot on both virtual flash chips. On the corrected English package, Joe confirmed SET SAVED and tempo 101 recalled after physical power-off/on. Expressive timing recall and corrected Spanish physical checks remain open. See [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md).
+Status: RELEASE HELD pending PA output-level and LED/keyboard qualification, expressive panel SAVE/power-cycle and publication. The original package/journal overlap is corrected. Both corrected packages pass packaged SAVE/reboot on both virtual flash chips. On the corrected English package, Joe confirmed SET SAVED and tempo 101 recalled after physical power-off/on. RC5 has now passed exact English and Spanish physical USB groove, clock and transport checks, with the unit returned to English, stopped at VOLUME zero. This does not establish PA loudness, visual LED behavior or native expressive recall. See [the RC5 physical receipt](RC5-PHYSICAL-20261203.md), [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md).
 
-The final EN/ES XIP images differ from the fully qualified foundation images only at byte 89736: the last updater-identity digit changes from 3 to 4. Each file has exactly one changed byte; machine instructions, sound data, displays and storage logic are unchanged. Per-language comparisons and final receipts are in `qualification-1.4/`.
+The earlier corrected EN/ES XIP images differed from the qualified foundation images only at byte 89736: the last updater-identity digit changed from 3 to 4. RC5 is a later build with output gain and matrix-light changes; its audio, display and memory evidence is in [the RC5 handover](RC5-PA-LEVEL-HOLD-20261203.md), with its hardware scope in the RC5 physical receipt. The one-byte statement does not describe RC5. Per-language receipts for the earlier package remain in `qualification-1.4/`.
 
-## Final packages
+## Earlier corrected packages, before RC5
 
 | | English | Spanish |
 |---|---|---|
@@ -12,6 +12,8 @@ The final EN/ES XIP images differ from the fully qualified foundation images onl
 | Space remaining after reserving journal and SDK metadata | 3,520 | 3,524 |
 | Package bytes | 610,086 | 610,086 |
 | Firmware identity | FM-1_92210004 | FM-1_92210004 |
+
+RC5 has 573,372/573,368 app bytes (EN/ES), leaving 2,756/2,760 bytes of app space. Its exact 610,086-byte package hashes are in [the RC5 physical receipt](RC5-PHYSICAL-20261203.md). Those are the current release-candidate pins.
 
 The corrected packages reuse the exact loader and SDK bytes from pinned public Compás 1.3 English, with the SDK configuration relocated below the journal boundary. The reference flash and full package are reconstructed byte for byte before packaging. No BB1 binary is required. Loader provenance remains BB1 BAND r85 / Felucca, with its existing GPL notices. Corrected package pins and emulator receipts are in `qualification-1.4/store-fix-20261203/`.
 
@@ -41,9 +43,9 @@ roundtrip must not be described as a stock-firmware return.
 ## Remaining before release promotion
 
 - Physical tempo SAVE/power-cycle passed on corrected English. Offset, flam and
-  Tighten recall still need their own physical check; corrected Spanish package
-  installation has not yet been repeated. Earlier USB/audio passes above used
-  the previous packaging, with unchanged application bytes.
+  Tighten recall still need their own physical check. The later RC5 English and
+  Spanish packages both passed on-unit groove/clock/transport journeys; RC5's
+  analogue output and LED appearance still need physical assessment.
 - Exact official-V15 return remains untested on suitable stock-boot hardware.
   The current unit's independent bootloader must be preserved.
 - Installer/browser verification against final published hashes and live URLs,
