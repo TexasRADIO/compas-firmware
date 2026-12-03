@@ -35,6 +35,7 @@ typedef struct {
 #include "set.inc"
 #include "board-grooves.inc"
 #include "fx.c"
+#include "output-gain.h"
 _Static_assert(sizeof rhythm_bank/sizeof *rhythm_bank==BOARD_RHYTHM_PATTERNS,"rhythm bank count");
 _Static_assert(sizeof groove_titles/sizeof *groove_titles==BOARD_GROOVE_PRESETS,"groove bank count");
 _Static_assert(sizeof(Song)==86,"Song v2 must keep the full stored show below one sector");
@@ -46,6 +47,18 @@ typedef struct {
     uint8_t overlays, levels[4], accent, part;
 } RhythmSlot;
 static RhythmSlot rhythm_slots[SET_SLOTS];
+#ifdef COMPAS_CPS7
+#include "expressive-timing.h"
+#include "expressive-schedule.h"
+static uint8_t expression[CPS7_TIMING_BYTES];
+static uint8_t active_take[CPS7_TIMING_BYTES];
+static CompasSchedule expressive_schedule;
+static uint8_t expressive_first;
+#ifdef COMPAS_EMU_STORE
+_Static_assert(BOARD_SET_BYTES==CPS7_SET_BYTES,"CPS7 set codec size");
+#endif
+_Static_assert(BOARD_RHYTHM_SLOT_BYTES==CPS7_OLD_SLOT_BYTES,"CPS7 rhythm codec size");
+#endif
 _Static_assert(sizeof rhythm_slots==BOARD_RHYTHM_SLOTS_BYTES,"Rhythm slots are packed");
 static uint8_t rhythm_origin;
 static void capture_rhythm(unsigned slot);
@@ -70,6 +83,11 @@ static const uint8_t score_parts[]={PIANO_FORM_INTRO,PIANO_FORM_VERSE,0,PIANO_FO
 enum { NO_MASTER_REQUEST=255 };
 static uint8_t master_request;
 static uint32_t master_gain;
+static OutputGain output_gain;
+#ifdef COMPAS_BENCH_PRE_OUTPUT
+static int32_t pre_output[BOARD_WORDS];
+int32_t *board_pre_output(void) { return pre_output; }
+#endif
 /* Varispeed is a live master treatment, not part of a song snapshot. Keep two
  * source samples and a hundredth-frame phase; the existing engine block holds
  * at most 130 newly rendered frames. No second PCM block is allocated. */
@@ -185,6 +203,9 @@ int board_playing727(unsigned role) { return sequence[role].remaining != 0; }
 
 static void clear_rack(void)
 {
+#ifdef COMPAS_CPS7
+    compas_schedule_clear(&expressive_schedule);expressive_first=1;
+#endif
     for (unsigned i=0; i<RACK_VOICES; ++i) rack[i].remaining=0;
 }
 static void silence(int32_t *dest)
@@ -203,6 +224,10 @@ static void reset_song_layers(void)
 
 void board_init(void)
 {
+#ifdef COMPAS_CPS7
+    cps7_timing_empty(expression);
+    cps7_timing_empty(active_take);
+#endif
     board_stats=(BoardStats){.callbacks=0};
     fx_init();
 #ifdef COMPAS_HANAN
@@ -216,6 +241,7 @@ void board_init(void)
     read_pos=write_pos=queued=stop=kit=master=result=fault=accent=0;
     brake_q8=0;edited=0;
     master_gain=0;
+    output_gain_reset(&output_gain);
     bass_hit=overlay_hits=0;
     rack_feedback=(RackFeedback){.hits=0};
     board_roll_mode=board_roll_keys=0;
@@ -286,6 +312,10 @@ int board_ota_idle(void)
 
 static void rack_hit(unsigned sound, unsigned velocity)
 {
+#ifdef COMPAS_TIMING_TEST
+    extern void compas_timing_test_hit(unsigned sound,unsigned gain);
+    compas_timing_test_hit(sound,velocity);
+#endif
     unsigned free_slot=RACK_VOICES;
     for (unsigned i=0; i<RACK_VOICES; ++i) {
         if (rack[i].remaining && group[rack[i].sound]==group[sound]) { free_slot=i; break; }
@@ -308,13 +338,21 @@ static unsigned rack_gain(unsigned sound, unsigned velocity, unsigned accented)
 }
 
 static unsigned paired_rhythm(unsigned rhythm);
-static void manual_rack_hit(unsigned sound, unsigned velocity)
+static unsigned manual_rack_hit(unsigned sound, unsigned velocity)
 {
+    unsigned reply=CP_OK;
     unsigned accented=!velocity && accent;
     if(!velocity) velocity=rack_controls[accented ? RACK_ACCENT_STRENGTH : RACK_HIT_STRENGTH];
     unsigned gain=rack_gain(sound,velocity,accented);
     if(record_armed && sound==rack_sequence_sound && cp_status(CP_PLAYING) && !cp_board_counting()) {
-        uint32_t bit=1u<<cp_board_nearest_step();
+        unsigned step=cp_board_nearest_step();
+#ifdef COMPAS_CPS7
+        if(cps7_timing_put(active_take,sound*32u+step,cp_board_played_offset(),0)!=1)
+            reply=BOARD_TIMING_FULL;
+        if(reply==CP_OK) {
+        edited=1;
+#endif
+        uint32_t bit=1u<<step;
         record_pending[sound]|=bit&~rack_pattern[sound];
         rack_pattern[sound]|=bit;
         if(accented) rack_pattern_accents[sound]|=bit;
@@ -322,12 +360,16 @@ static void manual_rack_hit(unsigned sound, unsigned velocity)
         if(paired_rhythm(queued_rhythm)) queued_clave=2;
         active_rhythm=queued_rhythm=BOARD_CUSTOM_RHYTHM;
         if(!rack_sequence) rack_sequence=1;
+#ifdef COMPAS_CPS7
+        }
+#endif
     }
     if(gain) {
         rack_hit(sound,gain);
         rack_pending.manual|=1u<<sound;
         rack_pending.sound=(uint8_t)(sound|(accented?128u:0u));
     }
+    return reply;
 }
 
 void board_roll_trigger(void)
@@ -356,6 +398,9 @@ unsigned board_rhythm_sound(unsigned index)
 }
 static void copy_rhythm(unsigned index)
 {
+#ifdef COMPAS_CPS7
+    cps7_timing_empty(active_take);
+#endif
     for(unsigned i=0;i<RACK_SOUNDS;++i) {
         rack_pattern[i]=rhythm_masks[rhythm_bank[index].hits[i]];
         rack_pattern_accents[i]=rhythm_masks[rhythm_bank[index].accents[i]];
@@ -380,6 +425,62 @@ static void load_rhythm(unsigned index)
     queued_rhythm=BOARD_CUSTOM_RHYTHM;
     if(!rack_sequence) rack_sequence=1;
 }
+#ifdef COMPAS_CPS7
+static void expression_schedule_step(unsigned step)
+{
+    compas_schedule_clear(&expressive_schedule);
+    unsigned steps=cp_status(CP_STEP_COUNT),next=(step+1u)%steps;
+    uint32_t span=cp_status(CP_SAMPLE_RATE)*60u;
+    unsigned rate=cp_status(CP_SAMPLE_RATE),increment=cp_status(CP_TEMPO)*4u;
+    unsigned gap=compas_flam_gap_frames(rate,span/increment,16)*increment;
+    int8_t offsets[2][RACK_SOUNDS]={{0}};uint16_t flams[2]={0,0};
+    for(unsigned i=0;i<active_take[1];++i) {
+        uint32_t word=cps7_timing_word(active_take,i);unsigned key=word&8191u;
+        unsigned target=key%32u,lane=key/32u;
+        if(target!=step && target!=next)continue;
+        unsigned ahead=target==next;
+        offsets[ahead][lane]=(int8_t)compas_timing_tighten((int)((word>>13)&127u)-48,active_take[2]);
+        if(word&(1u<<20))flams[ahead]|=1u<<lane;
+    }
+    for(unsigned ahead=0;ahead<2;++ahead)for(unsigned sound=0;sound<RACK_SOUNDS;++sound) {
+        unsigned target=ahead?next:step;uint32_t bit=1u<<target;
+        if(!(rack_pattern[sound]&bit))continue;
+        unsigned accented=(rack_pattern_accents[sound]&bit)!=0;
+        unsigned strength=rack_controls[accented?RACK_ACCENT_STRENGTH:RACK_HIT_STRENGTH];
+        unsigned gain=rack_gain(sound,strength,accented);
+        int32_t due=(int32_t)ahead*(int32_t)span+(int32_t)offsets[ahead][sound]*(int32_t)span/96;
+        /* There is no previous bar before PLAY. Start early downbeats now;
+         * omit a grace stroke that would have preceded transport start. */
+        if(!ahead && expressive_first && due<0)due=0;
+        if(flams[ahead]&(1u<<sound))
+            (void)compas_schedule_add(&expressive_schedule,due-(int32_t)gap,span,
+                                     sound,compas_flam_grace_gain(gain,55),target,ahead);
+        (void)compas_schedule_add(&expressive_schedule,due,span,sound,gain,target,ahead);
+    }
+    expressive_first=0;
+}
+
+void board_expression_tick(uint32_t phase)
+{
+    if(expressive_schedule.next>=expressive_schedule.count)return;
+    if(!rack_sequence || !cp_status(CP_PLAYING))return;
+#ifdef COMPAS_HANAN
+    if(board_hanan_mode==HANAN_SOLO)return;
+#endif
+    while(expressive_schedule.next<expressive_schedule.count &&
+          expressive_schedule.hits[expressive_schedule.next].due<=phase) {
+        CompasScheduledHit hit=expressive_schedule.hits[expressive_schedule.next++];
+        /* A look-ahead cannot leak the previous song/rhythm into a queued
+         * boundary. The new owner starts its downbeat when the cue lands. */
+        if(hit.lookahead && ((hit.step==0 && (queued_song<SET_SLOTS || queued_groove<BOARD_GROOVE_PRESETS)) ||
+           (!(hit.step%16u) && queued_rhythm<BOARD_RHYTHM_PATTERNS &&
+            (!paired_rhythm(queued_rhythm) || hit.step==0)))) {
+            expressive_first=1;continue;
+        }
+        if((rack_pattern[hit.sound]&~record_pending[hit.sound])&(1u<<hit.step))rack_hit(hit.sound,hit.gain);
+    }
+}
+#endif
 void board_sequence_step(unsigned step)
 {
     if(queued_rhythm<BOARD_RHYTHM_PATTERNS && !paired_rhythm(queued_rhythm) && !(step%16u)) load_rhythm(queued_rhythm);
@@ -387,7 +488,12 @@ void board_sequence_step(unsigned step)
     if(board_hanan_mode==HANAN_SOLO) return;
 #endif
     if(!rack_sequence) return;
+    if(step>=32u)return;
     if(!step) for(unsigned i=0;i<RACK_SOUNDS;++i) record_pending[i]=0;
+#ifdef COMPAS_CPS7
+    if(active_take[1]) {expression_schedule_step(step);return;}
+    compas_schedule_clear(&expressive_schedule);expressive_first=0;
+#endif
     uint32_t bit=1u<<step;
     for(unsigned sound=0;sound<RACK_SOUNDS;++sound) if((rack_pattern[sound]&~record_pending[sound])&bit) {
         unsigned accented=(rack_pattern_accents[sound]&bit)!=0;
@@ -461,6 +567,9 @@ const char *board_groove_title(unsigned index)
 }
 static unsigned recall_groove(unsigned index)
 {
+#ifdef COMPAS_CPS7
+    cps7_timing_empty(active_take);
+#endif
     unsigned playing=cp_status(CP_PLAYING);
 #ifdef COMPAS_HANAN
     board_hanan_mode=HANAN_OFF;
@@ -498,6 +607,9 @@ static unsigned recall_song(unsigned slot)
     hanan_clear();
 #endif
     cp_command(CP_STOP,0,0);
+#ifdef COMPAS_CPS7
+    compas_schedule_clear(&expressive_schedule);expressive_first=1;
+#endif
     for(unsigned i=0;i<CP_PROJECT_BYTES;++i) cp_blob()[i]=song->project[i];
     unsigned reply=cp_restore(CP_PROJECT_BYTES);
     if(reply) return reply;
@@ -526,6 +638,9 @@ static unsigned recall_song(unsigned slot)
         piano_transpose(root<6 ? (int)root : (int)root-12);
         piano_tempo=cp_status(CP_TEMPO);
     }
+#ifdef COMPAS_CPS7
+    cps7_take_recall(active_take,expression,slot);
+#endif
     if(!board_piano_selected && rhythm_slots[slot].bytes[0]) recall_rhythm(slot);
     else reset_song_layers();
     if(playing) cp_command(CP_START,0,0);
@@ -607,6 +722,10 @@ unsigned board_groove_section(unsigned step, unsigned steps, unsigned original)
 void board_mix_clip(void) { ++board_stats.rail_samples; }
 int32_t board_rack_sample(void)
 {
+#ifdef COMPAS_TIMING_TEST
+    extern void compas_timing_test_frame(void);
+    compas_timing_test_frame();
+#endif
 #ifdef COMPAS_HANAN
     int32_t sum=hanan_mix();
     if(board_hanan_mode==HANAN_SOLO) return sum;
@@ -669,6 +788,9 @@ static unsigned capture_song(unsigned slot)
 {
     if(slot>=SET_SLOTS) return CP_RANGE;
     if(cp_status(CP_PLAYING)) return CP_STOP_FIRST;
+#ifdef COMPAS_CPS7
+    if(!cps7_take_fits(expression,active_take,slot))return BOARD_TIMING_FULL;
+#endif
     const Song *source=song_at(active_song);
     const char *title=source ? source->title : board_groove_title(cp_status(CP_STUDY_ID));
     Song *song=&captures[slot];
@@ -682,6 +804,9 @@ static unsigned capture_song(unsigned slot)
         if(*title) ++title;
     }
     capture_rhythm(slot);
+#ifdef COMPAS_CPS7
+    (void)cps7_take_save(expression,active_take,slot);
+#endif
     active_song=(uint8_t)slot;
     remaining_phrases=phrases;
     edited=0;
@@ -727,6 +852,9 @@ unsigned board_store_load(const uint8_t *bytes)
     cp_init(44100);
     if(valid)
         for(unsigned i=0;i<sizeof captures;++i) ((uint8_t *)captures)[i]=bytes[i];
+#ifdef COMPAS_CPS7
+    if(valid) {cps7_timing_empty(expression);cps7_timing_empty(active_take);}
+#endif
     return valid;
 }
 
@@ -777,6 +905,9 @@ unsigned board_store_load_v1(const uint8_t *bytes)
         for(unsigned i=0;i<sizeof migrated;++i) ((uint8_t *)&captures[slot])[i]=((const uint8_t *)&migrated)[i];
     }
     cp_init(44100);
+#ifdef COMPAS_CPS7
+    if(valid) {cps7_timing_empty(expression);cps7_timing_empty(active_take);}
+#endif
     return valid;
 }
 
@@ -902,6 +1033,9 @@ static unsigned apply(BoardCommand cmd)
         return CP_OK;
     case CP_START:
         if(!cp_status(CP_PLAYING)) {
+#ifdef COMPAS_CPS7
+            compas_schedule_clear(&expressive_schedule);expressive_first=1;
+#endif
 #ifdef COMPAS_HANAN
             if(board_hanan_mode) hanan_clear();
 #endif
@@ -922,6 +1056,9 @@ static unsigned apply(BoardCommand cmd)
         return cp_command(cmd.command,cmd.a,cmd.b);
     case BOARD_REC:
         if(board_piano_selected || cmd.a>RACK_SOUNDS) return CP_RANGE;
+#ifdef COMPAS_CPS7
+        if(cmd.a && cp_status(CP_STEP_COUNT)!=16 && cp_status(CP_STEP_COUNT)!=32)return CP_RANGE;
+#endif
         record_armed=cmd.a!=0;
         if(record_armed) rack_sequence_sound=cmd.a-1u;
         return CP_OK;
@@ -936,8 +1073,7 @@ static unsigned apply(BoardCommand cmd)
         return CP_OK;
     case BOARD_RACK:
         if (cmd.a>=RACK_SOUNDS || cmd.b>127) return CP_RANGE;
-        manual_rack_hit(cmd.a,cmd.b);
-        return CP_OK;
+        return manual_rack_hit(cmd.a,cmd.b);
     case BOARD_BASS_STYLE:
         if(cmd.a>BASS_ACID) return CP_RANGE;
         bass_style=cmd.a;
@@ -1030,6 +1166,9 @@ static unsigned apply(BoardCommand cmd)
         if(cmd.a==2 || board_rhythm_only) cp_board_clear_backing();
         if(!cmd.a) { if(paired_rhythm(queued_rhythm)) queued_clave=2;queued_rhythm=BOARD_CUSTOM_RHYTHM; }
         rack_sequence=cmd.a;
+#ifdef COMPAS_CPS7
+        if(!rack_sequence)compas_schedule_clear(&expressive_schedule);
+#endif
         board_rhythm_only=cmd.a==2;
         return CP_OK;
     case BOARD_SEQ_STEP: {
@@ -1048,6 +1187,9 @@ static unsigned apply(BoardCommand cmd)
             rack_pattern[cmd.a]^=bit;
             rack_pattern_accents[cmd.a]&=~bit;
         }
+#ifdef COMPAS_CPS7
+        if(!(rack_pattern[cmd.a]&bit))(void)cps7_timing_put(active_take,cmd.a*32u+cmd.b,0,0);
+#endif
         if(!rack_sequence) rack_sequence=1;
         return CP_OK;
     }
@@ -1055,12 +1197,35 @@ static unsigned apply(BoardCommand cmd)
         if(cmd.a>RACK_LEVEL || cmd.b>(cmd.a==RACK_LEVEL ? 100u : 127u)) return CP_RANGE;
         rack_controls[cmd.a]=cmd.b;
         return CP_OK;
+#ifdef COMPAS_CPS7
+    case BOARD_TIGHTEN:
+        if(cmd.a>100 || board_piano_selected)return CP_RANGE;
+        active_take[2]=cmd.a;return CP_OK;
+    case BOARD_HIT_OFFSET:
+    case BOARD_HIT_FLAM: {
+        if(board_piano_selected || cmd.a>=32 || cmd.a>=cp_status(CP_STEP_COUNT) ||
+           (cp_status(CP_STEP_COUNT)!=16 && cp_status(CP_STEP_COUNT)!=32) ||
+           !(rack_pattern[rack_sequence_sound]&(1u<<cmd.a)))return CP_RANGE;
+        if((cmd.command==BOARD_HIT_OFFSET && cmd.b>96) ||
+           (cmd.command==BOARD_HIT_FLAM && cmd.b>1))return CP_RANGE;
+        unsigned key=rack_sequence_sound*32u+cmd.a,flam=0;int offset=0;
+        for(unsigned i=0;i<active_take[1];++i) {
+            uint32_t word=cps7_timing_word(active_take,i);
+            if((word&8191u)==key) {offset=(int)((word>>13)&127u)-48;flam=(word>>20)&1u;break;}
+        }
+        if(cmd.command==BOARD_HIT_OFFSET)offset=(int)cmd.b-48;else flam=cmd.b;
+        if(cps7_timing_put(active_take,key,offset,flam)!=1)return BOARD_TIMING_FULL;
+        active_rhythm=BOARD_CUSTOM_RHYTHM;
+        return CP_OK;
+    }
+#endif
     case BOARD_PAD_HITS: {
         unsigned hits=cmd.a | ((unsigned)cmd.b<<8);
         if(hits>>RACK_SOUNDS) return CP_RANGE;
+        unsigned reply=CP_OK;
         for(unsigned i=0;i<RACK_SOUNDS;++i)
-            if(hits&(1u<<i)) manual_rack_hit(i,0);
-        return CP_OK;
+            if(hits&(1u<<i)) { unsigned hit=manual_rack_hit(i,0);if(hit)reply=hit; }
+        return reply;
     }
     case BOARD_KIT:
         if (cmd.a>1) return CP_RANGE;
@@ -1080,6 +1245,9 @@ static unsigned apply(BoardCommand cmd)
     case CP_STUDY: {
         unsigned reply=cp_command(cmd.command,cmd.a,cmd.b);
         if(!reply) {
+#ifdef COMPAS_CPS7
+            cps7_timing_empty(active_take);
+#endif
             speed_phase=speed_primed=0;queued_root=12;queued_clave=2;
             queued_groove=BOARD_GROOVE_PRESETS;
             active_rhythm=queued_rhythm=BOARD_CUSTOM_RHYTHM;
@@ -1145,6 +1313,9 @@ static void service_commands(void)
         case BOARD_ASSIGN: case BOARD_REPEAT: case BOARD_COUNT_IN: case BOARD_BASS_STYLE:
         case BOARD_BASS_SHAPE: case BOARD_OVERLAY_LEVEL: case BOARD_RACK_CONTROL:
         case BOARD_SEQ_STEP: case BOARD_RHYTHM_CUE:
+#ifdef COMPAS_CPS7
+        case BOARD_TIGHTEN: case BOARD_HIT_OFFSET: case BOARD_HIT_FLAM:
+#endif
             edited=1;
         }
         read_pos=(read_pos+1u)&7u;
@@ -1315,6 +1486,9 @@ unsigned board_rhythm_import(const uint8_t *bytes,unsigned size)
         cp_status(CP_PLAYING)?CP_STOP_FIRST:board_piano_selected?CP_NO_ROLE:
         cp_status(CP_STEP_COUNT)!=bytes[4]?CP_RANGE:CP_OK;
     if(!error) {
+#ifdef COMPAS_CPS7
+        cps7_timing_empty(active_take);
+#endif
         clear_rack();cp_board_clear_backing();
         speed_phase=speed_primed=0;
         active_rhythm=queued_rhythm=BOARD_CUSTOM_RHYTHM;
@@ -1374,6 +1548,47 @@ unsigned board_rhythm_slots_export(uint8_t *bytes,unsigned size)
     if(!error) for(unsigned i=0;i<size;++i) bytes[i]=((const uint8_t *)rhythm_slots)[i];
     board_unlock(lock);return error;
 }
+#ifdef COMPAS_CPS7
+BoardTimingView board_timing_view(unsigned lane,unsigned step)
+{
+    uint32_t lock=board_lock();
+    BoardTimingView v={48,0,active_take[2],active_take[1]};
+    unsigned key=lane*32u+step;
+    for(unsigned i=0;i<active_take[1];++i) {
+        uint32_t word=cps7_timing_word(active_take,i);
+        if((word&8191u)==key) {v.offset=(word>>13)&127u;v.flam=(word>>20)&1u;break;}
+    }
+    board_unlock(lock);return v;
+}
+unsigned board_take_export(uint8_t *bytes)
+{
+    uint32_t lock=board_lock();
+    for(unsigned i=0;i<CPS7_TIMING_BYTES;++i)bytes[i]=active_take[i];
+    board_unlock(lock);return CP_OK;
+}
+unsigned board_expression_export(uint8_t *bytes)
+{
+    uint32_t lock=board_lock();
+    unsigned error=fault?BOARD_FAULT:cp_status(CP_PLAYING)?CP_STOP_FIRST:queued || stop?CP_BUSY:CP_OK;
+    if(!error)for(unsigned i=0;i<CPS7_TIMING_BYTES;++i)bytes[i]=expression[i];
+    board_unlock(lock);return error;
+}
+unsigned board_expression_load(const uint8_t *bytes)
+{
+    if(!cps7_timing_valid(bytes))return CP_BAD_PROJECT;
+    /* Timing must refer to an actual hit in a previously validated slot. */
+    for(unsigned i=0;i<bytes[1];++i) {
+        unsigned key=(bytes[18+3*i]|(unsigned)bytes[19+3*i]<<8)&8191u;
+        unsigned slot=key/(15u*32u),lane=(key/32u)%15u,step=key%32u;
+        const uint8_t *b=rhythm_slots[slot].bytes;
+        if(!b[0] || step>=b[4] || !(rhythm_word(b+16+8*lane)&(1u<<step)))return CP_BAD_PROJECT;
+    }
+    uint32_t lock=board_lock();
+    unsigned error=fault?BOARD_FAULT:cp_status(CP_PLAYING)?CP_STOP_FIRST:queued || stop?CP_BUSY:CP_OK;
+    if(!error)for(unsigned i=0;i<CPS7_TIMING_BYTES;++i)expression[i]=bytes[i];
+    board_unlock(lock);return error;
+}
+#endif
 unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size)
 {
     if(size!=BOARD_RHYTHM_SLOTS_BYTES) return CP_BAD_PROJECT;
@@ -1432,6 +1647,7 @@ static void render_half(int32_t *out,uint32_t started)
     rack_pending=(RackFeedback){.hits=0};
     unsigned refresh=queued || stop || master_request!=NO_MASTER_REQUEST;
     /* Ramp each new gain over this DMA half. Steady blocks keep exact gain. */
+    uint32_t previous_master_gain=master_gain;
     int32_t gain=(int32_t)master_gain*BOARD_FRAMES;
     int32_t step=0;
     if (master_request!=NO_MASTER_REQUEST) {
@@ -1491,6 +1707,17 @@ static void render_half(int32_t *out,uint32_t started)
         board_stats.fx_shed_blocks+=fx_shed!=0;
         fx_process(dry,out,BOARD_FRAMES,cp_quarter_bpm((view.bpm*speed+50u)/100u));
     }
+#ifdef COMPAS_BENCH_PRE_OUTPUT
+    for(unsigned i=0;i<BOARD_WORDS;++i) pre_output[i]=out[i];
+#endif
+    /* On a downward VOLUME move the ramp still has audible samples in this
+     * half. Use its louder endpoint; the next half can be fully silent. */
+#ifndef COMPAS_OUTPUT_GAIN_BYPASS
+    output_gain_process(&output_gain,out,BOARD_FRAMES,
+                        previous_master_gain>master_gain?previous_master_gain:master_gain);
+#else
+    (void)previous_master_gain; /* reference-PCM host test only */
+#endif
     for(unsigned i=0;i<2*BOARD_FRAMES;i+=2) {
         unsigned railed=0;
         for(unsigned c=0;c<2;++c) {

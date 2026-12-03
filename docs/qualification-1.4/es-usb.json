@@ -1,0 +1,80 @@
+{
+  "scope": "Pinned native emulator only; no device access or package write",
+  "imageSHA256": "73b4e1fbcf767b2b03a249d0c4aad637d1866ba9d163b28dd15764b3e6ec1f83",
+  "emulatorSHA256": "58e4d6b12d70d4e3f8a3cb692fc86939899ff125570cc4b6f296a4732242f56e",
+  "checks": {
+    "normal": {
+      "callbacks": 1225,
+      "romMailbox": false,
+      "identity": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "flashUnchanged": true
+    },
+    "safe": {
+      "callbacks": 0,
+      "romMailbox": false,
+      "identity": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "flashUnchanged": true
+    },
+    "playing": {
+      "callbacks": 1225,
+      "romMailbox": false,
+      "identity": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "flashUnchanged": true
+    },
+    "direct-rom": {
+      "callbacks": 0,
+      "romMailbox": true,
+      "identity": [],
+      "flashUnchanged": true
+    },
+    "normal-to-rom": {
+      "callbacks": 455,
+      "romMailbox": true,
+      "identity": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "flashUnchanged": true
+    },
+    "safe-to-rom": {
+      "callbacks": 0,
+      "romMailbox": true,
+      "identity": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "flashUnchanged": true
+    },
+    "editor-playing": {
+      "legacyRawBytes": 42,
+      "semanticRawBytes": 63,
+      "crcVerified": true,
+      "unknownVersionRefused": true,
+      "bpm": 180,
+      "clockMessages": 201,
+      "deadlineMisses": 0,
+      "lateHalves": 0,
+      "peakIrqUs": 644.75,
+      "flashUnchanged": true
+    },
+    "new-chip": {
+      "chip": "UC25HQ80",
+      "updaterAdmitted": true,
+      "flashUnchanged": true
+    },
+    "editor-validation": {
+      "timeoutRefused": true,
+      "browserScopeAbortSettle": true,
+      "flashUnchanged": true
+    }
+  }
+}

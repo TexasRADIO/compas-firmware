@@ -31,7 +31,7 @@ function boot(bytes=payload) {
   new Uint8Array(b.memory.buffer,b.bench_set_buffer(),bytes.length).set(bytes);
   assert.equal(b.bench_boot(1),1); b.bench_audio();
   // Kumbia appends eight bytes to BoardView; the shared offsets stay fixed.
-  assert.equal(b.bench_snapshot_size(),b.bench_kit_restore?140:132);
+  assert.equal(b.bench_snapshot_size(),(b.bench_kit_restore?140:132)+(b.bench_take?8:0));
   b.bench_master(80); b.bench_audio();
   return b;
 }

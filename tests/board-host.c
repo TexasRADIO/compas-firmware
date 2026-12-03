@@ -129,7 +129,8 @@ static void verify_master(void)
     panel_master(&panel,900);
     panel_master(&panel,911);
     callback();
-    assert(board_view(0).master==0);
+    /* Power-on VOLUME now takes effect without a required knob movement. */
+    assert(board_view(0).master==88);
     assert(board_submit((BoardCommand){BOARD_MASTER,101,0})==CP_RANGE);
     panel_master(&panel,1023);
     callback();

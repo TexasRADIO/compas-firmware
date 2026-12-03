@@ -1,0 +1,30 @@
+[
+  {
+    "log": "install-en-resume.log",
+    "sha256": "d871212bc05391a8ba47d741a2471ce14b3afe2a38b1c379a0c9cbe9fe275b79",
+    "startingIdentity": "ota-FM-1_900",
+    "verifiedFinalIdentity": "FM-1_92210004",
+    "completed": true
+  },
+  {
+    "log": "install-es.log",
+    "sha256": "91570a1d7f2811f887ce4d69183b01bada0193c3cdc7769160dc7ed9abc0ab7d",
+    "startingIdentity": "FM-1_92210004",
+    "verifiedFinalIdentity": "FM-1_92210004",
+    "completed": true
+  },
+  {
+    "log": "return-compas13.log",
+    "sha256": "60f53bd3c89d626a823a3205465d679cd196b84075826e9ecf38b36eedcface6",
+    "startingIdentity": "FM-1_92210004",
+    "verifiedFinalIdentity": "FM-1_92210003",
+    "completed": true
+  },
+  {
+    "log": "reinstall-en.log",
+    "sha256": "b6cec494d1ca5065cbfc2ec0097df02139cf270fadd8647d664032c7d253041b",
+    "startingIdentity": "FM-1_92210003",
+    "verifiedFinalIdentity": "FM-1_92210004",
+    "completed": true
+  }
+]

@@ -3,6 +3,8 @@
 /* BB1's polled USB device controller, with only the M-UPGRADE MIDI port.
  * The foreground owns all SIE transactions. Audio can preempt it. */
 #include "../hal/fm1_usb.h"
+#include "../realtime.h"
+static UsbRealtime realtime_out;
 
 enum { S_FADDR = 0, S_POWER = 1, S_INTRTX1 = 2, S_INTRTX2 = 3, S_INTRRX1 = 4, S_INTRRX2 = 5, S_INTRUSB = 6,
        S_INTRTX1E = 7, S_INTRTX2E = 8, S_INTRRX1E = 9, S_INTRRX2E = 10, S_INTRUSBE = 11, S_FRAME1 = 12,
@@ -400,19 +402,9 @@ static int ota_wire_send(const uint8_t *p, uint32_t n)   /* F0..F7 -> USB-MIDI S
     }
     return 0;
 }
-/* Compás 1.2: one USB-MIDI event packet (a realtime byte: CIN 15) on the same
- * TX ring as SysEx, so clock and Sideman reports never interleave mid-message. */
-static int usb_midi_packet(uint32_t pkt)
-{
-    if (!usb.config || so_w - so_r >= SXQ)
-        return -1;
-    sx_out_q[so_w % SXQ] = pkt;
-    so_w++;
-    return 0;
-}
 static int usb_midi_realtime(uint8_t byte)
 {
-    return usb_midi_packet(15u | (uint32_t)byte << 8);
+    return usb.config?usb_rt_put(&realtime_out,byte):-1;
 }
 static int ota_frame_get(const uint8_t **p, uint32_t *n)
 {
@@ -430,7 +422,7 @@ static void ota_frame_done(void)
 static void ep1_tx(void)
 {
     uint32_t csr, n = 0;
-    if (so_w == so_r)
+    if (so_w == so_r && !usb_rt_pending(&realtime_out))
         return;
     sie_wr(S_INDEX, 1);
     csr = sie_rd(S_TXCSR1);
@@ -438,14 +430,15 @@ static void ep1_tx(void)
         return;                                         /* previous packet still pending */
     if (csr & 0x80u)
         sie_wr(S_TXCSR1, csr & ~0x80u);
-    while (so_r != so_w && n < 64u) {                   /* SysEx first, never split by notes */
-        uint32_t pkt = sx_out_q[so_r % SXQ];
+    while ((so_r != so_w || usb_rt_pending(&realtime_out)) && n < 64u) {
+        uint32_t pkt;
+        if(usb_rt_pending(&realtime_out))pkt=15u|(uint32_t)usb_rt_take(&realtime_out)<<8;
+        else {pkt=sx_out_q[so_r % SXQ];++so_r;}
         ep1tx[n] = (uint8_t)pkt;
         ep1tx[n + 1] = (uint8_t)(pkt >> 8);
         ep1tx[n + 2] = (uint8_t)(pkt >> 16);
         ep1tx[n + 3] = (uint8_t)(pkt >> 24);
         n += 4u;
-        so_r++;
     }
     if (!n)
         return;
@@ -501,6 +494,7 @@ static void usb_poll(void)
         usb.sx_on = 0;
         usb.uboot_req = usb.ota_req = 0;
         so_r = so_w;
+        usb_rt_clear(&realtime_out);
         sx_collect = sx_ready = 0;
         usb.e0_tx = 0;
         usb.has_pend_addr = 0;

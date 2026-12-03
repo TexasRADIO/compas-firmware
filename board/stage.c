@@ -220,6 +220,11 @@ static void print_text(unsigned x,unsigned y,unsigned width,const char *s,unsign
     const uint16_t outline=display_word(INK);
     unsigned start=max(x,tile.x), end=min(x+width,tile.x+tile.w);
     for(unsigned py=max(y,tile.y);py<min(y+height,tile.y+tile.h);++py) {
+#ifdef COMPAS_CPS7
+        /* The row is already clipped. Avoid a function call and a row
+         * multiplication for every illuminated glyph pixel on the target. */
+        uint16_t *row=stripe+(py-tile.y)*tile.w;
+#endif
         int gy=(int)(py-y)-(int)(2u*scale);
         for(unsigned ch=(start-x)/pitch;ch<count && x+ch*pitch<end;++ch) {
             unsigned char c=(unsigned char)s[ch];
@@ -233,7 +238,13 @@ static void print_text(unsigned x,unsigned y,unsigned width,const char *s,unsign
             unsigned left=x+ch*pitch;
             for(unsigned px=max(left,start);px<min(left+pitch,end);++px) {
                 unsigned bit=1u<<(px-left);
-                if((fill|edge|depth)&bit) point(px,py,fill&bit?fg:edge&bit?outline:shadow);
+                if((fill|edge|depth)&bit) {
+#ifdef COMPAS_CPS7
+                    row[px-tile.x]=fill&bit?fg:edge&bit?outline:shadow;
+#else
+                    point(px,py,fill&bit?fg:edge&bit?outline:shadow);
+#endif
+                }
             }
         }
     }
@@ -649,6 +660,12 @@ static void step_face(const Panel *p,BoardView v)
     }
 }
 
+#ifdef COMPAS_CPS7
+static BoardTimingView drawing_timing;
+#ifndef STAGE_TIMING_VIEW
+#define STAGE_TIMING_VIEW(p) board_timing_view((p)->rack_sound,(p)->timing_step)
+#endif
+#endif
 static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,BoardView old,unsigned old_slot,unsigned old_sound,unsigned hot,const uint8_t fx[FX_PARAMS])
 {
     (void)old_slot;
@@ -683,6 +700,13 @@ static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,Boa
             before[1]=old.bpm; before[2]=old.rack_strength;
             max[1]=180;
         }
+#ifdef COMPAS_CPS7
+        if(p->rack_edit==2) {
+            labels[1]="STEP";labels[2]="OFFSET";labels[3]="TIGHT";
+            val[1]=p->timing_step+1u;val[2]=drawing_timing.offset;val[3]=drawing_timing.tighten;
+            max[1]=32;max[2]=96;max[3]=100;
+        }
+#endif
     } else if(page==PANEL_MIX || page==PANEL_EDIT) {
         labels[2]="LEVEL"; labels[3]="";
         val[2]=v.levels[p->role];
@@ -736,6 +760,12 @@ static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,Boa
            (!v.playing || v.score_ending || v.score_form==PIANO_FORM_CODA);
         if(unavailable) value="--";
         unsigned angle=val[i]*100u/max[i];
+#ifdef COMPAS_CPS7
+        if(page==PANEL_RACK && p->rack_edit==2 && i==2) {
+            unsigned magnitude=val[i]<48u?48u-val[i]:val[i]-48u;
+            decimal(s,magnitude);s[0]=val[i]<48u?'-':'+';value=s;
+        }
+#endif
         if(page==PANEL_HOME && v.piano && i==3) {
             score_shift(s,board_root(v));value=s;
             angle=(val[i]<6 ? val[i]+6 : val[i]-6)*100u/11u;
@@ -856,6 +886,10 @@ static void rack_editor(const Panel *p,BoardView v)
         print(12,144,216,"OR 12/8 PATTERNS",1,CYAN,INK,0);
         return;
     }
+#ifdef COMPAS_CPS7
+    if(p->rack_edit==2) print(5,29,230,"727 TIMING",2,GOLD,INK,PINK);
+    else
+#endif
     if(v.rhythm<BOARD_RHYTHM_PATTERNS || v.next_rhythm<BOARD_RHYTHM_PATTERNS) {
         print(5,27,24,"NOW",1,GOLD,INK,0);
         print(32,27,200,board_rhythm_title(v.rhythm),1,GOLD,INK,0);
@@ -885,12 +919,24 @@ static void rack_editor(const Panel *p,BoardView v)
         char number[4];decimal(number,step+1);
         print(x+7,y+10,12,number+1,1,bg==PLUM?CREAM:INK,bg,0);
     }
-    print(4,155,228,v.accent?"SCL ACCENT / SEQ PADS":"SCL NORMAL / SEQ PADS",1,v.accent?PINK:CREAM,INK,0);
+#ifdef COMPAS_CPS7
+    if(p->rack_edit==2) {
+        unsigned selected=p->timing_step-bar;
+        if(selected<16) paint(4+(selected%8u)*29u,88+(selected/8u)*36u+27,27,2,CYAN);
+        print(4,155,228,drawing_timing.flam?"SEL FLAM ON / SEQ PADS":"SEL FLAM OFF / SEQ PADS",1,drawing_timing.flam?MINT:CREAM,INK,0);
+    } else print(4,155,228,"SEL ACCENT / SEQ TIMING",1,CREAM,INK,0);
+#else
+    print(4,155,228,v.accent?"SEL ACCENT / SEQ PADS":"SEL NORMAL / SEQ PADS",1,v.accent?PINK:CREAM,INK,0);
+#endif
     // All 27 physical positions: only the first sixteen enter steps.
     for(unsigned i=0;i<27;++i) {
         unsigned upper=(0x252a52au>>i)&1u;
         paint(4+i*8u,165,7,upper?7:12,i<16?CREAM:DIM);
     }
+#ifdef COMPAS_CPS7
+    if(p->rack_edit==2) print(4,179,232,"KEYS SELECT / OFFSET 1/96",1,DIM2,INK,0);
+    else
+#endif
     print(4,179,232,panel_beats(v.study)==4?"PRESETS NEEDS 4/4 GROOVE":"PRESETS BANK / SESSION EDIT",1,DIM2,INK,0);
 }
 
@@ -968,6 +1014,10 @@ enum { STATUS, CLOCK, SIGN, FOOTER, BODY, TABS, LIGHTS, INFO,
 enum { ENERGY_GAUGE=RACK_OLD_STEP, PAD_FLASH=RACK_NEW_STEP }; /* Band page only */
 enum { ORDER_ROW=RACK_NEW_STEP, BASS_CONE=RACK_OLD_STEP, BASS_LINE=RACK_NEW_STEP,
        RACK_HEADER=RACK_OLD_STEP, RACK_PADS=RACK_NEW_STEP, RACK_LOOP=CONE0 };
+#ifdef COMPAS_CPS7
+enum { TIMING_SELECTION=CONE0+1, TIMING_HINT=CONE0+2 };
+static uint16_t timing_dirty;
+#endif
 typedef struct {
     Panel panel;
     BoardView view;
@@ -978,6 +1028,9 @@ typedef struct {
     uint16_t rack_press, rack_ripple, rack_cut;
     uint8_t pad_flash, pad_name; /* Band finger pads: sound+1 while lit / named, 0 when idle */
     uint8_t fx[FX_PARAMS];       /* Compás 1.2 effect amounts (board_fx_view) */
+#ifdef COMPAS_CPS7
+    BoardTimingView timing;
+#endif
 } StageModel;
 static StageModel model;
 #include "stage-motion.inc"
@@ -990,7 +1043,13 @@ static uint8_t bass_line_first, bass_line_last;
 static uint32_t perc_hit_at[4], perc_in_at;
 static uint32_t rack_hit_at[RACK_SOUNDS], rack_cut_at[RACK_SOUNDS];
 static uint16_t order_rows, rack_dirty, rack_batch;
+#ifdef COMPAS_CPS7
+static uint8_t rack_loop_grid;
+#endif
 static uint8_t rack_header_pending;
+#ifdef COMPAS_CPS7
+static uint32_t rack_header_at;
+#endif
 /* Beat decoration that arrives during a full redraw waits for it to finish
  * (R3: it used to add 4,634 pixels, about 6 ms of wire time, to the page). */
 static uint32_t deferred_beat_jobs;
@@ -1119,6 +1178,9 @@ static void clock_face(const StageModel *m)
 
 static void stage_paint(const StageModel *m)
 {
+#ifdef COMPAS_CPS7
+    drawing_timing=m->timing;
+#endif
     const Panel *p=&m->panel;
     BoardView v=m->view;
     unsigned page=p->page;
@@ -1331,8 +1393,28 @@ static Rect job_area(unsigned job)
     static const Rect main_regions[]={{0,71,240,33},{0,104,240,28},{0,24,240,34},
         {0,188,240,52},{0,132,240,56},{0,7,240,17},{0,0,240,7},{0,58,240,13}};
     if(job<8) return main_regions[job];
-    if(model.panel.page==PANEL_RACK && !model.panel.rack_edit && job==RACK_LOOP)
+#ifdef COMPAS_CPS7
+    if(model.panel.page==PANEL_RACK && model.panel.rack_edit==2) {
+        if(job==TIMING_SELECTION) {
+            unsigned step=__builtin_ctz((unsigned)timing_dirty);
+            return (Rect){(uint8_t)(4u+step%8u*29u),(uint8_t)(88u+step/8u*36u),27,29};
+        }
+        if(job==TIMING_HINT)return (Rect){4,155,228,9};
+    }
+#endif
+    if(model.panel.page==PANEL_RACK && !model.panel.rack_edit && job==RACK_LOOP) {
+#ifdef COMPAS_CPS7
+        /* A playhead move changes two cells, not the LOOP label or margins.
+         * At the bar wrap the entire new grid needs repainting. */
+        if(rack_loop_grid) {
+            unsigned before=model.old_step&15u,after=model.view.position&15u;
+            unsigned first=min(before,after),last=max(before,after);
+            if((model.old_step^model.view.position)&16u) {first=0;last=15;}
+            return (Rect){(uint8_t)(30u+first*13u),170,(uint8_t)((last-first+1u)*13u),14};
+        }
+#endif
         return (Rect){0,169,240,17};
+    }
     if(model.panel.page==PANEL_HANAN && job>=CONE0 && job<CONE0+4u)
         return (Rect){(uint8_t)((job-CONE0)*60u+3u),140,54,32};
     if(model.panel.page==PANEL_PERC && job>=CONE0 && job<CONE0+4u) {
@@ -1356,7 +1438,16 @@ static Rect job_area(unsigned job)
             (uint8_t)((bass_line_last-bass_line_first)*8u+7u),17};
     }
     if(model.panel.page==PANEL_RACK && !model.panel.rack_edit) {
-        if(job==RACK_HEADER) return (Rect){0,24,150,25};
+        if(job==RACK_HEADER) return (Rect){0,24,150,
+#ifdef COMPAS_CPS7
+            /* Only the last-hit name/icon changed. The subtitle below y=43
+             * is static; keeping this under one 3,360-pixel stripe also
+             * avoids a second full header calculation during dense flams. */
+            20
+#else
+            25
+#endif
+        };
         if(job==RACK_PADS) {
             unsigned i=__builtin_ctz((unsigned)rack_batch);
             return (Rect){(uint8_t)(4+i%4u*58u),(uint8_t)(49+i/4u*30u),55,28};
@@ -1477,9 +1568,16 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
     unsigned idle=stopped && idle_elapsed>=96000000u?1u+(unsigned)(idle_elapsed/12000000u%3u):0u;
     StageModel next={*p,v,keys,(uint8_t)cameo,(uint8_t)flash,(uint8_t)beat,
         (uint8_t)next_slot(v),(uint8_t)pending,0,model.beat,model.view.position,0,0,4,0,0,
-        p->rack_sound,feedback.serial,0,0,0,0,0,{0}};
+        p->rack_sound,feedback.serial,0,0,0,0,0,{0}
+#ifdef COMPAS_CPS7
+        ,{0,0,0,0}
+#endif
+        };
     next.notice=(uint8_t)current_notice(&next,master_at && now-master_at<24000000u);
     board_fx_view(next.fx);
+#ifdef COMPAS_CPS7
+    next.timing=STAGE_TIMING_VIEW(p);
+#endif
     StageMotion effects=motion_offer(v,*old,p,opening,beat,model.beat,now);
     /* Finish the page's first image before advancing a decorative frame.
      * A 50 ms sign animation otherwise resends the same 8,160 pixels while
@@ -1588,6 +1686,19 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
         }
 #endif
         if(page==PANEL_RACK && p->rack_edit) {
+#ifdef COMPAS_CPS7
+            if(p->rack_edit==2) {
+                if(p->timing_step!=model.panel.timing_step) {
+                    if((unsigned)(model.panel.timing_step-p->bar)<16u)
+                        timing_dirty|=1u<<(model.panel.timing_step-p->bar);
+                    timing_dirty|=1u<<(p->timing_step&15u);
+                    change|=(1u<<TIMING_SELECTION)|(1u<<(KNOB0+1));
+                }
+                if(next.timing.offset!=model.timing.offset)change|=1u<<(KNOB0+2);
+                if(next.timing.tighten!=model.timing.tighten)change|=1u<<(KNOB0+3);
+                if(next.timing.flam!=model.timing.flam)change|=1u<<TIMING_HINT;
+            }
+#endif
             if(p->rack_sound!=model.panel.rack_sound || p->bar!=model.panel.bar ||
                v.rack_steps!=old->rack_steps || v.rack_accents!=old->rack_accents ||
                v.rack_sequence_sound!=old->rack_sequence_sound || v.rack_sequence!=old->rack_sequence ||
@@ -1607,7 +1718,15 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
             if((v.rack_sequence || old->rack_sequence || board_recording(v) || board_recording(*old)) &&
                (v.position!=old->position || v.playing!=old->playing || v.rack_steps!=old->rack_steps ||
                 v.rack_sequence_sound!=old->rack_sequence_sound || v.rack_sequence!=old->rack_sequence ||
-                board_recording(v)!=board_recording(*old))) change|=1u<<RACK_LOOP;
+                board_recording(v)!=board_recording(*old))) {
+#ifdef COMPAS_CPS7
+                unsigned grid_only=v.playing==old->playing && v.rack_steps==old->rack_steps &&
+                    v.rack_sequence_sound==old->rack_sequence_sound && v.rack_sequence==old->rack_sequence &&
+                    board_recording(v)==board_recording(*old);
+                if(!(jobs&(1u<<RACK_LOOP)) || !grid_only)rack_loop_grid=(uint8_t)grid_only;
+#endif
+                change|=1u<<RACK_LOOP;
+            }
             if(v.accent!=old->accent) rack_dirty|=1u<<15;
             if(p->rack_sound!=model.panel.rack_sound) {
                 rack_dirty|=(1u<<p->rack_sound)|(1u<<model.panel.rack_sound);
@@ -1729,12 +1848,30 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
         rack_dirty|=(next.rack_press^model.rack_press)|(next.rack_ripple^model.rack_ripple)|
             (next.rack_cut^model.rack_cut);
         if((next.rack_last&15u)!=(model.rack_last&15u)) rack_header_pending=1;
-        if(rack_header_pending && !(change&(1u<<RACK_LOOP)) && !(jobs&(1u<<RACK_PADS))) {
+        if(rack_header_pending && !(change&(1u<<RACK_LOOP)) && !(jobs&(1u<<RACK_PADS))
+#ifdef COMPAS_CPS7
+           && now-rack_header_at>=480000u
+#endif
+           ) {
             change|=1u<<RACK_HEADER;
             rack_header_pending=0;
+#ifdef COMPAS_CPS7
+            rack_header_at=now;
+#endif
         }
-        if(!(jobs&(1u<<RACK_PADS)) && rack_dirty) {
-            unsigned limit=(change&((1u<<RACK_HEADER)|(1u<<RACK_LOOP)))?1u:3u;
+        if(!(jobs&(1u<<RACK_PADS)) && rack_dirty
+#ifdef COMPAS_CPS7
+           /* The name and pad animations remain distinct bounded updates.
+            * Coalesce names to 20 ms so dense hits cannot starve pad redraws. */
+           && !(change&(1u<<RACK_HEADER))
+#endif
+           ) {
+            unsigned limit=(change&((1u<<RACK_HEADER)|(1u<<RACK_LOOP)))?1u:
+#ifdef COMPAS_CPS7
+                2u; /* dense flams: leave compute headroom for an audio IRQ */
+#else
+                3u;
+#endif
             rack_batch=0;
             for(unsigned i=0;i<limit && rack_dirty;++i) {
                 unsigned pressing=rack_dirty&next.rack_press;
@@ -1746,6 +1883,9 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
         }
     } else if(full) {
         rack_dirty=rack_batch=rack_header_pending=0;
+#ifdef COMPAS_CPS7
+        timing_dirty=0;
+#endif
         for(unsigned i=0;i<RACK_SOUNDS;++i) rack_hit_at[i]=rack_cut_at[i]=0;
     }
     if(page==PANEL_HOME && !full) {
@@ -1910,7 +2050,11 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
 static unsigned stage_work(void)
 {
     if(!jobs) return 0;
-    static const uint8_t first[]={KNOB0,KNOB0+1,KNOB0+2,KNOB0+3,NOTICE,RACK_OLD_STEP,RACK_NEW_STEP,STATUS,MOTION_STATUS,CLOCK,SIGN,INFO,FOOTER,BODY,TABS,LIGHTS};
+    static const uint8_t first[]={KNOB0,KNOB0+1,KNOB0+2,KNOB0+3,
+#ifdef COMPAS_CPS7
+        TIMING_SELECTION,TIMING_HINT,
+#endif
+        NOTICE,RACK_OLD_STEP,RACK_NEW_STEP,STATUS,MOTION_STATUS,CLOCK,SIGN,INFO,FOOTER,BODY,TABS,LIGHTS};
     unsigned live_keys=measurement!=3 && model.panel.page==PANEL_HOME;
     unsigned job=working_job;
     if(!stripe_row) {
@@ -1965,6 +2109,10 @@ static unsigned stage_work(void)
     region_pixels+=tile.w*tile.h;
     stripe_row=(uint8_t)(stripe_row+rows);
     if(stripe_row==rect.h) {
+#ifdef COMPAS_CPS7
+        if(job==TIMING_SELECTION && model.panel.page==PANEL_RACK && model.panel.rack_edit==2)
+            timing_dirty&=(uint16_t)(timing_dirty-1u);
+#endif
         if(job==ORDER_ROW && model.panel.page==PANEL_SET)
             order_rows&=(uint16_t)~order_row_bit((rect.y-ORDER_TOP)/ORDER_HEIGHT);
         if(job==RACK_PADS && model.panel.page==PANEL_RACK && !model.panel.rack_edit)
@@ -1973,7 +2121,11 @@ static unsigned stage_work(void)
             pad_dirty&=(uint8_t)~(1u<<(rect.x!=0));
         if(!((job==PAD_FLASH && model.panel.page==PANEL_HOME && pad_dirty) ||
              (job==ORDER_ROW && model.panel.page==PANEL_SET && order_rows) ||
-             (job==RACK_PADS && model.panel.page==PANEL_RACK && !model.panel.rack_edit && rack_batch)))
+             (job==RACK_PADS && model.panel.page==PANEL_RACK && !model.panel.rack_edit && rack_batch)
+#ifdef COMPAS_CPS7
+             || (job==TIMING_SELECTION && model.panel.page==PANEL_RACK && model.panel.rack_edit==2 && timing_dirty)
+#endif
+             ))
             jobs&=~(1u<<job);
         if(job==NOTICE) notice_priority=0;
         if(effect_jobs&(1u<<job)) {
@@ -1986,7 +2138,12 @@ static unsigned stage_work(void)
             }
         }
         stripe_row=0;
-        if(touching && touch_queued && (job<8 || job>=KNOB0)) {
+        if(touching && touch_queued && (job<8 || job>=KNOB0
+#ifdef COMPAS_CPS7
+            || (model.panel.page==PANEL_RACK && model.panel.rack_edit==2 &&
+                (job==TIMING_SELECTION || job==TIMING_HINT))
+#endif
+            )) {
             high_water(1,region_compute,region_transfer,done-touch_at,region_pixels);
             touching=0;
         }
@@ -1994,7 +2151,7 @@ static unsigned stage_work(void)
 #ifdef COMPAS_DISPLAY_TRACE
     if(!jobs && measurement==1 && pixels>compas_display_stats[0][3])
         for(unsigned i=0;i<32;++i) compas_display_r1_regions[i]=trace_current[i];
-    if(!jobs && measurement==3 && !full_superseded && pixels>compas_display_stats[2][3]) {
+    if(!jobs && measurement==3 && !full_superseded && done-redraw_started>compas_display_stats[2][2]) {
         for(unsigned i=0;i<32;++i) compas_display_r3_regions[i]=trace_current[i];
         compas_display_r3_meta[0]=redraw_started;compas_display_r3_meta[1]=done;
         compas_display_r3_meta[2]=model.panel.page;compas_display_r3_meta[3]=model.view.playing;

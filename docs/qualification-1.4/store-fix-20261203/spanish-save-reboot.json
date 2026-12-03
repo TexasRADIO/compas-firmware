@@ -1,0 +1,22 @@
+{
+  "scope": "Exact .fwsc plus its raw flash in strict emulator; no physical device",
+  "packageSHA256": "8f880f518d8cc4aec327839491f00c899fc4eac077ce31e5d6dd7e1c00b55f0b",
+  "checks": {
+    "p25q80": {
+      "generations": [
+        1,
+        2
+      ],
+      "rebootRecall": true,
+      "outsideJournalUnchanged": true
+    },
+    "uc25hq80": {
+      "generations": [
+        1,
+        2
+      ],
+      "rebootRecall": true,
+      "outsideJournalUnchanged": true
+    }
+  }
+}

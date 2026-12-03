@@ -1,0 +1,56 @@
+{
+  "scope": "FM1_STRICT instruction-timed emulator, no physical device",
+  "case": "edit",
+  "emulatorSHA256": "58e4d6b12d70d4e3f8a3cb692fc86939899ff125570cc4b6f296a4732242f56e",
+  "imageSHA256": "ec3e7747cb34083476336eb3bfb64594f4b647214d6414ca7c7fb9c4886e83d9",
+  "language": 0,
+  "page": 3,
+  "fixtureSHA256": "3a4cc5177ff1ab9da0e8095f0ccc12b9fed629f042dba16ebe124e994ff59cb2",
+  "panelSHA256": "ce66a8581105e6a8fce8fb93a181c64cb1693f14ef475e2ed94f5ffe6efd374d",
+  "playing": true,
+  "bpm": 180,
+  "feel": 100,
+  "master": 100,
+  "rackMode": 1,
+  "kumbiaMode": 1,
+  "takeCount": 128,
+  "tighten": 50,
+  "fx": [
+    100,
+    100,
+    5,
+    100,
+    90
+  ],
+  "callbacks": 9667,
+  "peakIrqUs": 1800.5,
+  "deadlineUs": 2901.3333333333335,
+  "deadlineMisses": 0,
+  "lateHalves": 0,
+  "clips": 0,
+  "shedBlocks": 0,
+  "stackWatermarkBytes": 376,
+  "maxPaintPassMs": 19.55525,
+  "flashUnchanged": true,
+  "displayPassed": true,
+  "display": {
+    "R1": {
+      "computeMs": 2.45375,
+      "transferMs": 5.8185,
+      "completeMs": 8.589333333333334,
+      "pixels": 3080
+    },
+    "R2": {
+      "computeMs": 4.581625,
+      "transferMs": 19.127083333333335,
+      "completeMs": 28.385,
+      "pixels": 13440
+    },
+    "R3": {
+      "computeMs": 15.103375,
+      "transferMs": 92.49625,
+      "completeMs": 118.630375,
+      "pixels": 57600
+    }
+  }
+}

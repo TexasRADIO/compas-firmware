@@ -98,7 +98,7 @@ def run(args):
     result={'scope':'physical USB/editor/transport only','physicalKnobsTested':False,'analogueOutputMeasured':False,'hardwareIrqCountersAvailable':False}
     initial=None;body_passed=False
     try:
-        assert c.identity()=='FM-1_92210003'
+        assert c.identity()=='FM-1_92210004'
         _,hello=c.request(1,[0],2)
         assert hello[1]==2 and hello[2]*128+hello[3]==13
         assert hello[11]*128+hello[12]==38
@@ -119,7 +119,7 @@ def run(args):
         rates=[]
         for groove,bpm in ((0,60),(0,94),(0,180),(36,60),(36,180),(37,60),(37,180)):
             c.set(0x10,0,0x1100,groove);c.set(7,0,0x1001,bpm*10)
-            before=time.monotonic()-c.start;c.send(bytes([250]));c.pump(3);assert c.identity()=='FM-1_92210003'
+            before=time.monotonic()-c.start;c.send(bytes([250]));c.pump(3);assert c.identity()=='FM-1_92210004'
             c.pump(1);stop=time.monotonic()-c.start;c.send(bytes([252]));c.pump(.6)
             ticks=[t for t,b in c.rows if b==[248] and before+.2<t<stop-.2]
             expected=bpm*.4*(1.5 if groove>=36 else 1)
@@ -130,7 +130,7 @@ def run(args):
         c.set(0x10,0,0x1100,37);c.set(7,0,0x1001,1800)
         c.send(bytes([250]));before=time.monotonic()-c.start
         for _ in range(args.soak_seconds//10):
-            c.pump(10);assert c.identity()=='FM-1_92210003';state=c.snapshot()
+            c.pump(10);assert c.identity()=='FM-1_92210004';state=c.snapshot()
             assert state['sections'][9][0]==1
         c.send(bytes([252]));c.pump(.5)
         result['soakSeconds']=time.monotonic()-c.start-before

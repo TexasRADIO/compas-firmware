@@ -16,6 +16,13 @@
   "ZXCVBNMAWSEDFTGY"
  ],
  "strings": [
+  {"id":"timing.title","en":"727 TIMING","es":"727 AJUSTE","max":20,"scale":2,"where":["board/stage.c:timing title"],"kind":"label"},
+  {"id":"timing.offset","en":"OFFSET","es":"DESVÍO","max":6,"scale":1,"where":["board/stage.c:timing footer"],"kind":"label"},
+  {"id":"timing.tight","en":"TIGHT","es":"AJUSTE","max":6,"scale":1,"where":["board/stage.c:timing footer"],"kind":"label"},
+  {"id":"timing.flam.on","en":"SEL FLAM ON / SEQ PADS","es":"SEL FLAM SÍ / SEQ PADS","max":38,"scale":1,"where":["board/stage.c:timing help"],"kind":"label"},
+  {"id":"timing.flam.off","en":"SEL FLAM OFF / SEQ PADS","es":"SEL FLAM NO / SEQ PADS","max":38,"scale":1,"where":["board/stage.c:timing help"],"kind":"label"},
+  {"id":"timing.steps.help","en":"SEL ACCENT / SEQ TIMING","es":"SEL ACENTO / SEQ AJUSTE","max":38,"scale":1,"where":["board/stage.c:steps help"],"kind":"label"},
+  {"id":"timing.keys.help","en":"KEYS SELECT / OFFSET 1/96","es":"TECLAS ELIGEN / DESVÍO 1/96","max":38,"scale":1,"where":["board/stage.c:timing help"],"kind":"label"},
   {
    "id": "kumbia.clock.help", "en": "OCT-/+ CLOCK", "es": "OCT-/+ RELOJ", "max": 16, "scale": 1,
    "where": ["board/stage.c:Kumbia sample clock"], "kind": "label"
@@ -1501,8 +1508,8 @@
   },
   {
    "id": "rack.scl",
-   "en": "SCL",
-   "es": "SCL",
+   "en": "SEL",
+   "es": "SEL",
    "scale": 1,
    "where": [
     "board/stage-rack.inc:103"
@@ -1683,8 +1690,8 @@
   },
   {
    "id": "rack.step_accent",
-   "en": "SCL ACCENT / SEQ PADS",
-   "es": "SCL ACENTO / SEQ PADS",
+   "en": "SEL ACCENT / SEQ PADS",
+   "es": "SEL ACENTO / SEQ PADS",
    "scale": 1,
    "where": [
     "board/stage.c:674"
@@ -1694,8 +1701,8 @@
   },
   {
    "id": "rack.step_normal",
-   "en": "SCL NORMAL / SEQ PADS",
-   "es": "SCL NORMAL / SEQ PADS",
+   "en": "SEL NORMAL / SEQ PADS",
+   "es": "SEL NORMAL / SEQ PADS",
    "scale": 1,
    "where": [
     "board/stage.c:674"

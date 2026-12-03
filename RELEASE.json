@@ -1,48 +1,82 @@
 {
   "schema": "compas-release/v1",
-  "product": "Compás",
-  "version": "1.3",
-  "promotedCandidate": "1.3-rc.4",
-  "firmwareIdentity": "FM-1_92210003",
-  "sharedEditorIncluded": true,
-  "editorBuild": 13,
+  "product": "Comp\u00e1s",
+  "version": "1.4",
+  "candidateBuild": "RC6",
+  "candidateFolder": "build/compas-1.4-led-candidate",
+  "binarySourceCommit": "6727818a7a8ce81e1e500c0430c8081a8560b140",
+  "promotedCandidate": null,
+  "firmwareIdentity": "FM-1_92210004",
+  "sharedEditorIncluded": false,
+  "editorBuild": 14,
+  "editorScope": "Firmware protocol 14 includes a read-only semantic extension; existing Editor 13 fields remain supported. No matching browser editor is bundled. USB export/restore of native expressive takes is not implemented.",
   "grooveStudies": 38,
-  "compoundMeters": ["6/8", "12/8"],
-  "editor": "https://thebigbeat.app/editor/",
+  "compoundMeters": [
+    "6/8",
+    "12/8"
+  ],
   "packages": {
     "en": {
-      "file": "compas-1.3-en.fwsc",
+      "file": "compas-1.4-en.fwsc",
       "defaultLanguage": "en",
       "bytes": 610086,
-      "sha256": "c86d24df7f3613643e70fc7aa2d9ef3d10632e5bb6132084eb9b40d9d7c6bcb5",
-      "applicationSHA256": "cc163e0f141ed55a8af0afc8355dbeb517468425839b8e124a18650bc0b933d4"
+      "sha256": "5ca015bd68a27df3de38e98b81e80b470c7efbfecc460a5a99226705d2770dad",
+      "applicationSHA256": "d25b46826ce321c55cdd56fefe355c8182a74f048d377535c420c429cd9c9e0c"
     },
     "es": {
-      "file": "compas-1.3-es.fwsc",
+      "file": "compas-1.4-es.fwsc",
       "defaultLanguage": "es",
       "bytes": 610086,
-      "sha256": "338f313653664c7f2ae9b8bd2e791c4c3cda7d9566eff1146aebcda3f9486e1e",
-      "applicationSHA256": "50271414a9ef2c26fb2847b5f1e2ec6cc1bac58c59693a4746c5c36db3e61c5d"
+      "sha256": "0a4002bab0dcededd1515ce755ee5276e1dd8909f59060beaeb38aeac0240003",
+      "applicationSHA256": "e9553b0c1c1c38e23855812a80350aaae663a0bbb0c32fb3be566774e16d57b3"
     }
   },
   "application": {
-    "bytes": 565852,
-    "journalSafeLimitBytes": 577248,
-    "freeBytes": 11396,
-    "writeRange": ["0x4000", "0x93000"],
-    "stagingRange": ["0xE0000", "0xE5000"]
+    "bytes": 573372,
+    "journalSafeLimitBytes": 576128,
+    "freeBytes": 2756,
+    "writeRange": [
+      "0x4000",
+      "0x93000"
+    ],
+    "stagingRange": [
+      "0xE0000",
+      "0xE5000"
+    ],
+    "byLanguage": {
+      "en": {
+        "bytes": 573372,
+        "slot": 576128,
+        "free": 2756,
+        "sha256": "d25b46826ce321c55cdd56fefe355c8182a74f048d377535c420c429cd9c9e0c"
+      },
+      "es": {
+        "bytes": 573372,
+        "slot": 576128,
+        "free": 2756,
+        "sha256": "e9553b0c1c1c38e23855812a80350aaae663a0bbb0c32fb3be566774e16d57b3"
+      }
+    }
   },
   "updateLoader": {
-    "origin": "BB1 BAND r85",
+    "origin": "retained Compás 1.3 updater; historical BB1 BAND r85 provenance",
     "sha256": "a48ee499520cb16750e2504264bd8a8cd3e13ea953bbf319537cb840eb0d2115"
   },
   "persistentShows": true,
   "updateClearsShowJournal": true,
   "qualification": {
-    "nativeAudioAndRedraw": "pass",
-    "physicalEnglishAndSpanishUsbTransportClock": "pass",
-    "physicalV15RoundTripForExactCandidate": "pending",
-    "physicalControlsAndSavePowerCycle": "pending",
-    "analogueOutputAndPaLevel": "unmeasured"
-  }
+    "nativeAudioAndRedraw": "RC6 strict real-bank maximum load pass, both languages; RC5 to RC6 packaged Play PCM byte-identical in both languages",
+    "packageProtectedRegions": "pass, pinned Comp\u00e1s 1.3 reference plus mutation refusals",
+    "packagedBootBothFlashChips": "RC6 pass, both languages on virtual P25Q80 and UC25HQ80",
+    "virtualUsb": "pass, nine cases per language",
+    "physicalEnglishAndSpanishUsbTransportClock": "pass on 2026-12-03: exact RC6 EN and ES each played all 38 grooves and seven clock cases; EN effects soak 20.67 s, ES effects soak 10.56 s; English RC6 restored stopped with language 0. Earlier RC5 EN/ES receipts remain separate",
+    "physicalV15RoundTripForExactCandidate": "not attempted: current independent m-bootloader head differs from official V15; boot-head protection retained",
+    "physicalControlsAndSavePowerCycle": "basic tempo SAVE/power-cycle passed on an earlier corrected candidate; RC6 expressive offset/flam/TIGHTEN and panel recall remain open",
+    "analogueOutputAndPaLevel": "RC6 stopped VOLUME-zero Harrison peaks -82.42/-81.75 dBFS on two channels; VOLUME-100 paired capture, analogue level, loudness and listening remain open",
+    "physicalMatrixScan": "RC5 pass on 2026-12-03: 4995.9 scans/s stopped and 4995.6 scans/s at 180 BPM maximum effects, all measured gaps 150-300 us; RC6 scan and visual readability remain open",
+    "physicalProtocol14MeterAndEnergy": "ES RC5 passed meter/pulse snapshots and Energy queue/cancel/land; EN RC5 semantic check not repeated",
+    "physicalCompas13RoundTrip": "passed on earlier corrected 1.4 candidate; exact RC5 and RC6 to 1.3 return not repeated; protected return path retained"
+  },
+  "releaseStatus": "candidate-rc6-en-es-physical-transport-pass-pa-visual-expressive-save-pending",
+  "showFormat": "CPS7 / cpshow v3"
 }

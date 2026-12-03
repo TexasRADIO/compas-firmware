@@ -1,0 +1,12 @@
+{
+  "source": "retained same-device double-read backup, before app-only Compas write",
+  "backupSHA256": "424abff361f53a25aff373a7470809cf8556f512188d667a1414cc2955dbc800",
+  "deviceHeadSHA256": "e8f8046985c620493f59054a50a3330547ad7103b08bf97f8e42a284d92a694e",
+  "stockHeadSHA256": "d9f43191777656de01c7bed4f9e9ba2e34e94832c5d2ed02c3fc7ab7a6d9bd67",
+  "headEqual": false,
+  "differentBytes": 15080,
+  "firstDifference": "0x20",
+  "stockFlashBytes": 602112,
+  "physicalV15WriteAttempted": false,
+  "result": "Official V15 loader rewrites boot head; Compas ota_stage refuses a different head before staging. Preserve m-bootloader; no bypass."
+}

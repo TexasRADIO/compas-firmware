@@ -65,7 +65,7 @@ export function bench(songs,{sparse=false,live=false,trace=null,lang=0}={}) {
   const frame=()=>{ const f=Uint16Array.from(new Uint16Array(b.memory.buffer,b.bench_draw(tick),240*240)); log('F'); return f; };
   const pixels=(x,y,width,height)=>{ const f=new Uint16Array(b.memory.buffer,b.bench_draw(tick),240*240);
     return Array.from({length:height},(_,i)=>Array.from(f.subarray((y+i)*240+x,(y+i)*240+x+width))).flat(); };
-  const rack=()=>new DataView(b.memory.buffer,b.bench_snapshot()+b.bench_snapshot_size()-8,8);
+  const rack=()=>new DataView(b.memory.buffer,b.bench_snapshot()+b.bench_snapshot_size()-(b.bench_take?8:0)-8,8);
   audio(); if(live) { b.bench_draw(tick); lastDraw=tick; }
   const master=level=>{ b.bench_master(level); return audio(); };
   const snapshot=()=>{ b.bench_read_view(); return new Uint8Array(b.memory.buffer,b.bench_snapshot(),b.bench_snapshot_size()).slice(); };

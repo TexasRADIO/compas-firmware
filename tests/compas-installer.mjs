@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Updater, pack7, unpack7 } from "../web/installer/fm1ota.js";
-import { sha256hex } from "../web/installer/fm1pkg.js";
+import { Package, sha256hex } from "../web/installer/fm1pkg.js";
 import { COMPAS_PRODUCT, STARTING_PRODUCTS, validateCompasPackage, validateOfficialReturn }
   from "../web/installer/compas-policy.mjs";
 
@@ -12,6 +12,13 @@ assert(fixturePath && stockPath && bb1Path, "Pass an inert Compás fixture, offi
 const bytes = readFileSync(fixturePath);
 const sha = await sha256hex(bytes);
 const compas = await validateCompasPackage(bytes, sha);
+const packageLayout = new Package(bytes);
+assert.equal(packageLayout.flashSize, 0x93000);
+assert.equal(packageLayout.app.size, 0x8CA80);
+packageLayout.flash[0x91000] = 0;
+const occupiedJournal = packageLayout.serialize();
+await assert.rejects(validateCompasPackage(occupiedJournal, await sha256hex(occupiedJournal)),
+  /erased-journal layout/);
 const stock = await validateOfficialReturn(readFileSync(stockPath));
 const bb1 = readFileSync(bb1Path);
 await assert.rejects(validateCompasPackage(bb1, await sha256hex(bb1)), /identity differs/);

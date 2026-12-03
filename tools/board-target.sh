@@ -21,13 +21,13 @@ else
 fi
 python3 tools/board-set.py "${COMP_SET:-board/set.json}"
 if [ -n "${COMP_HANAN:-}" ]; then python3 tools/board-hanan.py "$COMP_HANAN"; fi
-python3 - "$bsp" <<'PY'
+python3 -c '
 from pathlib import Path
 import hashlib,json,sys
-for file,digest in json.loads(Path('board/BSP.json').read_text())['files'].items():
+for file,digest in json.loads(Path("board/BSP.json").read_text())["files"].items():
     if hashlib.sha256((Path(sys.argv[1])/file).read_bytes()).hexdigest()!=digest:
-        raise SystemExit('BSP hash mismatch: '+file)
-PY
+        raise SystemExit("BSP hash mismatch: "+file)
+' "$bsp"
 freeze_flags=
 if [ "${COMP_USB:-0}" = 1 ]; then freeze_flags=--compact; fi
 if [ -n "${COMP_HANAN:-}" ]; then freeze_flags="$freeze_flags --hanan"; fi
@@ -39,6 +39,7 @@ inputs="$(python3 tools/board-native-inputs.py $freeze_flags)"
     -e "COMPAS_LANG_DEFAULT=$language" \
     -e "COMPAS_HANAN_BUILD=${COMP_HANAN:+1}" \
     -e "COMPAS_RELEASE_BUILD=${COMP_RELEASE:-0}" \
+    -e "COMPAS_CPS7_BUILD=${COMPAS_CPS7:-0}" \
     -e "COMPAS_DISPLAY_TRACE=${COMP_DISPLAY_TRACE:-0}" \
     -e "COMPAS_EMU_SWEEP_BUILD=${COMP_EMU_SWEEP:-0}" \
     -e "COMPAS_EMU_COMPOUND_BUILD=${COMP_EMU_COMPOUND:-0}" \
@@ -59,6 +60,7 @@ inputs="$(python3 tools/board-native-inputs.py $freeze_flags)"
         fi
         cflags="-target pi32v2 -mcpu=r3 -mfprev1 -Oz -g -std=c11 -Wall -Wextra -Werror -Wno-unused-function -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -DCOMPAS_BOARD -DCOMPAS_LANG_DEFAULT=$COMPAS_LANG_DEFAULT"
         if [ "$COMPAS_HANAN_BUILD" = 1 ]; then cflags="$cflags -DCOMPAS_HANAN"; fi
+        if [ "$COMPAS_CPS7_BUILD" = 1 ]; then cflags="$cflags -DCOMPAS_CPS7"; fi
         if [ "$COMPAS_DISPLAY_TRACE" = 1 ]; then cflags="$cflags -DCOMPAS_DISPLAY_TRACE"; fi
         for unit in /src/engine.c /board/board.c /board/piano.c /board/panel.c /board/fm1.c; do
             "$bin/clang" $cflags -I/opt/jieli/pi32v2/include -I/generated -I/board -I/src -I/bsp/firmware/hal -I/bsp/firmware/src -c "$unit" -o "$(basename "$unit" .c).o"

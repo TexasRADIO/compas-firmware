@@ -27,6 +27,16 @@ void board_fx_view(uint8_t out[FX_PARAMS]) { memcpy(out, effects, FX_PARAMS); }
 unsigned board_submit(BoardCommand command)
 { last_command = command; submitted++; return CP_OK; }
 uint32_t cp_status(uint32_t key) { return key == CP_PHRASE ? 7u : key == CP_MUTES ? view.muted : 0u; }
+#ifdef COMPAS_CPS7
+#include "../board/panel.h"
+static Panel panel;
+void panel_conductor(const Panel *p,BoardView v,uint8_t out[PANEL_CONDUCTOR_BYTES])
+{
+    (void)p;(void)v;
+    const uint8_t state[18]={1,2,12,8,2,7,8,1,3,1,14,1,47,48,1,3,0,37};
+    memcpy(out,state,sizeof state);
+}
+#endif
 
 #include "../board/editor.inc"
 
@@ -66,6 +76,7 @@ int main(void)
     view.position=47;
     EditorSnapshot snap;
     assert(ed_snapshot(&snap) && snap.length<=sizeof snap.bytes);
+    assert(snap.length==42);
     assert(snap.bytes[17]==0u && snap.bytes[18]==47u);
 
     request(BB_ED_MSG_SNAPSHOT_BEGIN, 2, 0, 0);
@@ -91,5 +102,90 @@ int main(void)
     input[4] = 0x7Fu; input_length = 6; input_ready = 1;
     unsigned before = consumed; compas_editor_service();
     assert(input_ready && consumed == before);
+#ifdef COMPAS_CPS7
+    const uint8_t semantic[]={BB_ED_PROTOCOL_VERSION,1};
+    request(BB_ED_MSG_HELLO,10,semantic,sizeof semantic);
+    assert(reply_type()==BB_ED_MSG_HELLO_REPLY && output[12]==14);
+    assert(ed_snapshot(&snap) && snap.length==63 && snap.bytes[42]==0x13 && snap.bytes[44]==18);
+    assert(snap.bytes[45]==1 && snap.bytes[47]==12 && snap.bytes[48]==8);
+    uint8_t packed[76];assert(ed_pack7(snap.bytes,snap.length,packed,sizeof packed)==72);
+    assert(!ed_map(0x13,0,0x1001,1200)); /* semantic state is read-only */
+    const uint8_t bad_hello[]={BB_ED_PROTOCOL_VERSION,2};
+    request(BB_ED_MSG_HELLO,11,bad_hello,sizeof bad_hello);
+    assert(reply_type()==BB_ED_MSG_REJECT && editor.semantic);
+    uint8_t current_begin[]={0,0,0,(uint8_t)editor.revision,7,0,10};
+    request(BB_ED_MSG_TX_BEGIN,12,current_begin,sizeof current_begin);
+    assert(reply_type()==BB_ED_MSG_ACK);
+    request(BB_ED_MSG_SET,13,set_bpm,sizeof set_bpm);
+    assert(reply_type()==BB_ED_MSG_APPLIED);
+    unsigned sent=submitted;
+    view.feel=70; /* real panel changed an editable value after TX_BEGIN */
+    const uint8_t commit10[]={0,10};
+    request(BB_ED_MSG_TX_COMMIT,14,commit10,sizeof commit10);
+    assert(reply_type()==BB_ED_MSG_CONFLICT && submitted==sent && !editor.tx_open);
+    request(BB_ED_MSG_TX_BEGIN,15,current_begin,sizeof current_begin);
+    assert(reply_type()==BB_ED_MSG_CONFLICT); /* stale revision */
+    current_begin[3]=(uint8_t)editor.revision;
+    request(BB_ED_MSG_TX_BEGIN,16,current_begin,sizeof current_begin);
+    assert(reply_type()==BB_ED_MSG_ACK);
+    request(BB_ED_MSG_SET,17,set_bpm,sizeof set_bpm);
+    view.position++; /* animation alone must not invalidate an edit */
+    request(BB_ED_MSG_TX_COMMIT,18,commit10,sizeof commit10);
+    assert(reply_type()==BB_ED_MSG_ACK && submitted==sent+1);
+    current_begin[3]=(uint8_t)editor.revision;
+    request(BB_ED_MSG_TX_BEGIN,19,current_begin,sizeof current_begin);
+    request(BB_ED_MSG_SET,20,set_bpm,sizeof set_bpm);
+    assert(editor.tx_open && editor.staged_valid);
+    request(BB_ED_MSG_HELLO,21,semantic,sizeof semantic);
+    assert(!editor.tx_open && !editor.staged_valid);
+    request(BB_ED_MSG_TX_COMMIT,22,commit10,sizeof commit10);
+    assert(reply_type()==BB_ED_MSG_REJECT && submitted==sent+1);
+    request(BB_ED_MSG_HELLO,23,hello,sizeof hello);
+    assert(output[12]==13 && ed_snapshot(&snap) && snap.length==42);
+#endif
+    /* Malformed requests never enqueue an edit or steal a transaction. */
+    unsigned unchanged=submitted;
+    const uint8_t zero_begin[]={0,0,0,0,7,0,9};
+    uint8_t bad_set[]={7,1,0x20,0x01,9,48,0};
+    compas_editor_tick(100,1);
+    request(BB_ED_MSG_TX_BEGIN,30,zero_begin,sizeof zero_begin);
+    assert(reply_type()==BB_ED_MSG_ACK);
+    request(BB_ED_MSG_SET,31,bad_set,6);
+    assert(reply_type()==BB_ED_MSG_REJECT && !editor.staged_valid);
+    bad_set[1]=0;
+    request(BB_ED_MSG_SET,32,bad_set,7);
+    assert(reply_type()==BB_ED_MSG_REJECT && !editor.staged_valid);
+    bad_set[5]|=128;
+    request(BB_ED_MSG_SET,33,bad_set,6);
+    assert(reply_type()==BB_ED_MSG_REJECT && !editor.staged_valid);
+    request(BB_ED_MSG_SET,34,set_bpm,sizeof set_bpm);
+    assert(reply_type()==BB_ED_MSG_APPLIED);
+    compas_editor_tick(5100,1);
+    request(BB_ED_MSG_TX_COMMIT,35,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_REJECT && submitted==unchanged);
+    request(BB_ED_MSG_TX_BEGIN,36,zero_begin,sizeof zero_begin);
+    request(BB_ED_MSG_SET,37,set_bpm,sizeof set_bpm);
+    compas_editor_tick(5101,0);
+    request(BB_ED_MSG_TX_COMMIT,38,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_REJECT && submitted==unchanged && !editor.connected);
+    request(BB_ED_MSG_HELLO,39,hello,sizeof hello);
+    request(BB_ED_MSG_TX_BEGIN,40,zero_begin,sizeof zero_begin);
+    request(BB_ED_MSG_SET,41,set_bpm,sizeof set_bpm);
+    request(BB_ED_MSG_HELLO,42,hello,sizeof hello);
+    assert(!editor.tx_open && !editor.staged_valid);
+    request(BB_ED_MSG_PLAY,43,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_REJECT && submitted==unchanged);
+    /* Actual shared Editor browser wire shapes (session module e25af3d). */
+    const uint8_t scope[]={0};
+    request(BB_ED_MSG_SNAPSHOT_BEGIN,44,scope,sizeof scope);
+    assert(reply_type()==BB_ED_MSG_SNAPSHOT_END);
+    request(BB_ED_MSG_TX_BEGIN,45,zero_begin,sizeof zero_begin);
+    const uint8_t other_tx[]={0,10};
+    request(BB_ED_MSG_TX_ABORT,46,other_tx,sizeof other_tx);
+    assert(reply_type()==BB_ED_MSG_REJECT && editor.tx_open);
+    request(BB_ED_MSG_TX_ABORT,47,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_ACK && !editor.tx_open);
+    request(BB_ED_MSG_SETTLE,48,commit,sizeof commit);
+    assert(reply_type()==BB_ED_MSG_SETTLE_REPLY);
     return 0;
 }

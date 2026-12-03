@@ -6,6 +6,9 @@
 /* Signed Q15 audio to the codec's signed 24-bit DMA word. */
 enum { BOARD_DAC_SCALE=256 };
 static inline int32_t board_dac_word(int32_t sample) { return sample*BOARD_DAC_SCALE; }
+#ifdef COMPAS_BENCH_PRE_OUTPUT
+int32_t *board_pre_output(void);
+#endif
 
 enum { BOARD_FRAMES=128, BOARD_WORDS=BOARD_FRAMES*2, RACK_VOICES=10, RACK_SOUNDS=15, SET_SLOTS=16, BOARD_GROOVE_PRESETS=38, BOARD_CONGA_PATTERNS=8, BOARD_ROLAND_LESSON=18, BOARD_COLOMBIAN_RHYTHMS=19, BOARD_RHYTHM_PATTERNS=22, BOARD_CUSTOM_RHYTHM=255 };
 enum { BOARD_RACK=32, BOARD_KIT, BOARD_MASTER, BOARD_ACCENT, BOARD_ASSIGN, BOARD_CUE, BOARD_SAVE, BOARD_REPEAT, BOARD_HOLD, BOARD_ENDING, BOARD_GUIDE, BOARD_PART, BOARD_PAD_HITS, BOARD_BASS_STYLE, BOARD_BASS_SHAPE, BOARD_OVERLAY, BOARD_OVERLAY_LEVEL, BOARD_RACK_CONTROL, BOARD_SEQ_SELECT, BOARD_SEQ_STEP, BOARD_SEQ_ENABLE, BOARD_RHYTHM_CUE, BOARD_SPEED, BOARD_GROOVE_CUE, BOARD_SCORE_PERC, BOARD_COUNT_IN, BOARD_ROLL, BOARD_ROLL_KEYS, BOARD_REC };
@@ -30,6 +33,12 @@ enum { BOARD_FX=BOARD_REC+6 };
  * ramps the band's varispeed down to a stop; the speed returns for the next PLAY. */
 enum { BOARD_BRAKE=BOARD_REC+7 };
 enum { BOARD_HANAN_LEVEL=BOARD_REC+8 };
+#ifdef COMPAS_CPS7
+enum { BOARD_TIGHTEN=BOARD_REC+9, BOARD_HIT_OFFSET, BOARD_HIT_FLAM };
+enum { BOARD_TIMING_FULL=13 };
+int cp_board_played_offset(void);
+void board_expression_tick(uint32_t phase);
+#endif
 enum { FX_SALA, FX_ECO, FX_TIEMPO, FX_PEGA, FX_REPITE, FX_PARAMS };
 enum { FX_DIVISIONS=6 };
 enum { BOARD_OVERLAY_ALL=4 }; /* BOARD_OVERLAY_LEVEL lane: shift all four lanes, b=delta+128 */
@@ -141,6 +150,14 @@ RackFeedback board_rack_feedback(void);
 extern int32_t board_dma[2][BOARD_WORDS];
 extern BoardStats board_stats;
 enum { BOARD_RHYTHM_BYTES=140, BOARD_RHYTHM_SLOT_BYTES=151, BOARD_RHYTHM_SLOTS_BYTES=SET_SLOTS*BOARD_RHYTHM_SLOT_BYTES };
+#ifdef COMPAS_CPS7
+#include "show-codec.h"
+unsigned board_expression_export(uint8_t *bytes);
+unsigned board_expression_load(const uint8_t *bytes);
+unsigned board_take_export(uint8_t *bytes);
+typedef struct { uint8_t offset, flam, tighten, count; } BoardTimingView;
+BoardTimingView board_timing_view(unsigned lane,unsigned step);
+#endif
 unsigned board_rhythm_slots_export(uint8_t *bytes,unsigned size);
 unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size);
 /* Foreground APIs. Import is atomic, stopped-only and requires matching meter. */

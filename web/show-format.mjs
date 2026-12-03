@@ -6,9 +6,9 @@ const songBytes = 86;
 const legacySongBytes = 85;
 const rhythmSlotBytes = 151;
 
-function showCRC(set, rhythms) {
+function showCRC(set, rhythms, timing=[]) {
   let crc=0xffffffff;
-  for(const bytes of [set,rhythms]) for(const byte of bytes) {
+  for(const bytes of [set,rhythms,timing]) for(const byte of bytes) {
     crc^=byte;
     for(let bit=0;bit<8;++bit) crc=(crc>>>1)^(crc&1?0xedb88320:0);
   }
@@ -46,24 +46,46 @@ function migrateLegacySet(oldSet) {
 }
 function showPayload(data) {
   if(!data || typeof data!=='object' ||
-     Object.keys(data).sort().join(',')!=='crc32,format,rhythms,set,version' ||
-     data.format!=='compas-show' || ![1,2].includes(data.version))
+     Object.keys(data).sort().join(',')!==(data.version===3?'crc32,format,rhythms,set,timing,version':'crc32,format,rhythms,set,version') ||
+     data.format!=='compas-show' || ![1,2,3].includes(data.version))
     throw Error('Unsupported show format.');
   const legacy=data.version===1;
   if(legacy!== (Array.isArray(data.set) && data.set.length===showSlots*legacySongBytes))
     throw Error('Show version and record layout disagree.');
   const original=showBytes(data.set,legacy?showSlots*legacySongBytes:showSlots*songBytes),rhythms=showBytes(data.rhythms,showSlots*rhythmSlotBytes);
-  if(!Number.isInteger(data.crc32) || data.crc32!==showCRC(original,rhythms))
+  const timing=data.version===3?showBytes(data.timing,402):undefined;
+  if(timing)validateShowTiming(timing,rhythms);
+  if(!Number.isInteger(data.crc32) || data.crc32!==showCRC(original,rhythms,timing))
     throw Error('The show file is damaged.');
   const payload=legacy?migrateLegacySet(original):original;
-  return {payload,rhythms};
+  return timing?{payload,rhythms,timing}:{payload,rhythms};
 }
-function serializeShow(set,rhythms) {
+function validateShowTiming(timing,rhythms) {
+  if(timing[0]!==1 || timing[1]>128 || timing.subarray(2,18).some(v=>v>100))
+    throw Error('Invalid show timing.');
+  let previous=-1;
+  for(let i=0;i<128;++i) {
+    const at=18+3*i,word=timing[at]|timing[at+1]<<8|timing[at+2]<<16;
+    if(i>=timing[1]) {if(word)throw Error('Invalid unused timing entry.');continue;}
+    const key=word&8191,offset=(word>>>13)&127,slot=Math.floor(key/480),lane=Math.floor(key/32)%15,step=key%32;
+    if(word>>>21 || key>=7680 || key<=previous || offset>96 || (offset===48 && !(word&(1<<20))))
+      throw Error('Invalid timing event.');
+    const base=slot*151;
+    if(!rhythms[base] || step>=rhythms[base+4] || !(rhythms[base+16+lane*8+(step>>>3)]&(1<<(step&7))))
+      throw Error('Timing refers to a missing hit.');
+    previous=key;
+  }
+}
+function serializeShow(set,rhythms,timing) {
   const legacy=bytes=>bytes.byteLength===showSlots*legacySongBytes;
   const data={format:'compas-show',version:legacy(set)?1:2,set:Array.from(set),rhythms:Array.from(rhythms),crc32:showCRC(set,rhythms)};
   const normalized=showPayload(data);
   const output={format:'compas-show',version:2,set:Array.from(normalized.payload),rhythms:Array.from(rhythms),
     crc32:showCRC(normalized.payload,rhythms)};
+  if(timing) {
+    output.version=3;output.timing=Array.from(timing);
+    output.crc32=showCRC(normalized.payload,rhythms,timing);
+  }
   showPayload(output);return output;
 }
 // A portable snapshot materializes every visible song and marks empty slots.
@@ -87,7 +109,7 @@ function decodeSongTitle(title) {
     .replace(/[aeiounv]/g,char=>'ÁÉÍÓÚÑÜ'['aeiounv'.indexOf(char)]);
 }
 
-function reorderShow({payload,rhythms}, order) {
+function reorderShow({payload,rhythms,timing}, order) {
   const slots=showSongSlots(payload);
   if(order.length!==slots.length || new Set(order).size!==slots.length ||
       !order.every(slot=>slots.includes(slot))) throw Error('Invalid song order.');
@@ -98,7 +120,20 @@ function reorderShow({payload,rhythms}, order) {
     set.set(payload.subarray(from*songBytes,(from+1)*songBytes),slot*songBytes);
     parts.set(rhythms.subarray(from*rhythmSlotBytes,(from+1)*rhythmSlotBytes),slot*rhythmSlotBytes);
   }
-  return serializeShow(set,parts);
+  let moved;
+  if(timing) {
+    moved=timing.slice();const mapping=new Map(order.map((from,i)=>[from,slots[i]]));
+    for(const [from,to] of mapping)moved[2+to]=timing[2+from];
+    const events=[];
+    for(let i=0;i<timing[1];++i) {
+      const at=18+3*i,word=timing[at]|timing[at+1]<<8|timing[at+2]<<16,key=word&8191;
+      const slot=Math.floor(key/480),to=mapping.get(slot)??slot;
+      events.push((word&~8191)|(to*480+key%480));
+    }
+    events.sort((a,b)=>(a&8191)-(b&8191));
+    for(const [i,word] of events.entries())for(let b=0;b<3;++b)moved[18+3*i+b]=(word>>>(8*b))&255;
+  }
+  return serializeShow(set,parts,moved);
 }
 
 export {showPayload, serializeShow, showSongSlots, showSongTitle, reorderShow};

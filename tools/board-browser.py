@@ -23,12 +23,16 @@ bank = (folder/"727.pack").read_bytes()
     "\n".join(",".join(map(str,bank[i:i+32]))+"," for i in range(0,len(bank),32))+"\n};\n")
 wasm = folder/"browser-board.wasm"
 exports = ("encoders boot song_title cue input master audio snapshot snapshot_size read_view splash draw "
-           "set_buffer set_size playing pull_saved_set update_set_display rhythm_buffer rhythm_size rhythm_export rhythm_import rhythm_slots_buffer rhythm_slots_size show_export lang rails fx_shed speed dac_scale").split()
+           "set_buffer set_size playing pull_saved_set update_set_display rhythm_buffer rhythm_size rhythm_export rhythm_import rhythm_slots_buffer rhythm_slots_size show_export lang rails fx_shed speed dac_scale pre_output").split()
 if hanan:
     exports.extend(("kit_restore", "kit_level"))
+expressive = os.environ.get("COMPAS_CPS7") == "1"
+if expressive:
+    exports.extend(("timing_buffer", "timing_size", "take", "timing_command", "timing_state", "conductor"))
 subprocess.run([clang,"--target=wasm32","-fuse-ld=lld","-Oz","-std=c11","-Wall","-Wextra","-Werror",
-                "-Wno-unused-function","-ffreestanding","-fno-builtin","-nostdlib","-DCOMPAS_BOARD","-DCOMPAS_EMU_STORE",
+                "-Wno-unused-function","-ffreestanding","-fno-builtin","-nostdlib","-DCOMPAS_BOARD","-DCOMPAS_EMU_STORE","-DCOMPAS_BENCH_PRE_OUTPUT",
                 *(["-DCOMPAS_HANAN"] if hanan else []),
+                *(["-DCOMPAS_CPS7"] if expressive else []),
                 "-Iboard","-Isrc","-Ibuild","-Ibuild/board","-Wl,--no-entry","-Wl,--strip-all",
                 "-Wl,-z,stack-size=8192",*("-Wl,--export=bench_"+name for name in exports),
                 "web/board-bench.c","src/engine.c","board/board.c","board/panel.c","board/piano.c",
@@ -41,6 +45,7 @@ script = ("const module=await WebAssembly.compile(Uint8Array.from(atob('"+encode
           "'),c=>c.charCodeAt(0)));\nconst embeddedWorkletURL='data:text/javascript;base64,"+
           encoded(worklet)+"';\n"+
           audio_renderer + (root/"web/board-bench.mjs").read_text())
+script = (root/"web/conductor-state.mjs").read_text().replace("export {conductorState};", "") + script
 validator = (root/"web/set-format.mjs").read_text().replace("export {normalizeSet};", "")
 packer = (root/"web/set-payload.mjs").read_text().split("\n", 1)[1].replace("export {preparedPayload};", "")
 # The show importer has its own crc32. Module scripts reject duplicate helper
@@ -124,6 +129,10 @@ for key, name, _, filename in profiles:
                   'The factory data retain their <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> licence.</p>\n')
         page = page.replace('<fieldset><legend>Your 727 rhythms</legend>', credit + '<fieldset><legend>Your 727 rhythms</legend>')
     (root/"build"/filename).write_text(page)
+    if expressive and key == "factory":
+        for language, code in ((0, "en"), (1, "es")):
+            (root/"build"/f"Compas-1.4-Review-{code}.html").write_text(
+                page.replace("const startupSet=", f"const startupLanguage={language};\nconst startupSet=", 1))
     if hanan and key == "factory":
         standalone = page.replace("<title>Compás · Sonidero board bench</title>", "<title>Compás · Kumbia Kit</title>")
         standalone = standalone.replace("<h1>Compás · Sonidero</h1>", "<h1>Compás · Kumbia Kit</h1>")

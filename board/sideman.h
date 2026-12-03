@@ -134,13 +134,8 @@ static inline ClockOut midiclock_step(MidiClock *c, unsigned playing, unsigned p
     }
     if (!c->playing) {                          /* first look at a running band */
         c->playing = 1;
-        c->started = 0;
-        c->last_position = (uint8_t)position;
-        return out;
-    }
-    if (!c->started) {                          /* start on the first sixteenth boundary seen */
-        if ((uint8_t)position == c->last_position)
-            return out;
+        /* The audio owner has already started. Waiting for a position change
+         * made a connected drum machine start one sixteenth late. */
         c->started = 1;
         c->acc = 0;
         c->sent = 0;

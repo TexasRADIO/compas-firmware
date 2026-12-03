@@ -7,22 +7,21 @@
 #include "recovery.h"
 #include "fm1_adc.h"
 #include "fm1_audio.h"
+/* A 5 kHz matrix tick leaves audio and LCD work room. Keep the glow pulse's
+ * fraction of a column period and the button refresh above visible flicker. */
+#define FM1_LED_TICK_US 200u
+#define FM1_LED_DIM_NS 6400u
+#define FM1_LED_MID_N 4u
 #include "fm1_input.h"
+#include "fm1_timer.h"
 #include "fm1_lcd_hw.h"
 #include "fm1_sys.h"
 #include "lcd.c"
-/* Keep quadrature scanning alive while SPI DMA owns the drawing stripe.
- * A 3,360-pixel transfer takes 4.48 ms at the pinned 12 MHz clock: polling
- * only after it can skip both states of a detent. Scanning touches the key
- * matrix, never the stripe or the panel command owner. Leave a conservative
- * 1.33 ms tail to lcd_sync so a final scan cannot extend the transfer wait.
- * This hook runs only for stage transfers, after input/audio initialization. */
+/* TIMER5 keeps the matrix scan running while SPI DMA owns a drawing stripe.
+ * Keep the stage hook as a no-op so the foreground never runs a second scan. */
 static void scan_during_transfer(unsigned pixels)
 {
-    uint32_t started=fm1_ticks(), duration=pixels*32u;
-    while(!(FM1_LCD_SPI_CON&0x8000u) &&
-          fm1_ticks()-started+32000u<duration)
-        fm1_input_scan();
+    (void)pixels; /* TIMER5 scans throughout LCD transfers. */
 }
 #define STAGE_TRANSFER_POLL(pixels) scan_during_transfer(pixels)
 #include "stage.c"
@@ -45,6 +44,7 @@ extern uint32_t _bss_start[], _bss_end[], _pool_start[], _pool_end[];
 extern uint32_t _data_start[], _data_end[], _data_load[];
 extern uint32_t _sstack_lo[], _sstack_top[];
 extern void isr_alnk0(void);
+extern void isr_timer5(void);
 static Panel panel;
 static volatile RecoveryGuard recovery_guard __attribute__((section(".noinit")));
 volatile uint32_t compas_supervisor_watermark;
@@ -52,6 +52,7 @@ volatile uint32_t compas_foreground_paint_ticks;
 enum { STACK_PATTERN=0x5ca17 };
 static PanelKeys screen_keys;
 static uint8_t dim_keys[FM1_NCOL], bright_keys[FM1_NCOL], queued_keys[FM1_NCOL];
+static uint8_t button_keys[FM1_NCOL];
 
 static void update_key_map(PanelKeys map)
 {
@@ -60,10 +61,11 @@ static void update_key_map(PanelKeys map)
        screen_keys.queued==map.queued && screen_keys.enabled==map.enabled) return;
     screen_keys=map;
     for(unsigned col=0;col<FM1_NCOL;++col) {
-        unsigned dim=0, bright=0, queued=0;
+        unsigned dim=0, bright=0, queued=0, buttons=0;
         for(unsigned row=1;row<5;++row) {
             int id=FM1_KEYMAP[row][col];
-            if(id<14) continue;
+            if(id>=0 && id<14) { buttons|=1u<<row; continue; }
+            if(id<0) continue;
             unsigned note=1u<<(id-14);
             if(note&(map.parts|map.upper|map.pads)) dim|=1u<<row;
             if(note&(map.active|map.enabled)) bright|=1u<<row;
@@ -72,15 +74,20 @@ static void update_key_map(PanelKeys map)
         dim_keys[col]=(uint8_t)dim;
         bright_keys[col]=(uint8_t)bright;
         queued_keys[col]=(uint8_t)queued;
+        button_keys[col]=(uint8_t)buttons;
     }
 }
 
 static void update_key_lights(uint32_t now,unsigned rapid)
 {
-    unsigned dim=(fm1_in.frames&7u)<2u;
     unsigned pulse=(now/(rapid?1440000u:2880000u))&1u;
-    for(unsigned col=0;col<FM1_NCOL;++col)
-        fm1_led[col]=bright_keys[col] | (pulse?queued_keys[col]:0u) | (dim?dim_keys[col]:0u);
+    for(unsigned col=0;col<FM1_NCOL;++col) {
+        fm1_led[col]=bright_keys[col] | (pulse?queued_keys[col]:0u);
+        /* Button legends need a steady floor between their middle-level
+         * frames. The HAL combines DIM and MID without an extra scan. */
+        fm1_led_dim[col]=dim_keys[col] | button_keys[col];
+        fm1_led_mid[col]=button_keys[col];
+    }
 }
 
 uint32_t board_ticks(void) { return fm1_ticks(); }
@@ -92,7 +99,7 @@ void board_disable_output(void) { fm1_audio_stop(); }
 uint32_t board_lock(void) { return fm1__lock(); }
 void board_unlock(uint32_t previous) { fm1__unlock(previous); }
 
-void fm1_timer5_irq(void) {} /* Only the audio IRQ is attached. Scan the panel in the foreground. */
+void fm1_timer5_irq(void) { fm1_timer5_ack(); fm1_input_tick(); }
 static void fm1_fault(const fm1_crash_t *crash)
 {
     (void)crash;
@@ -252,7 +259,7 @@ static void compas_midi_service(uint32_t now)
 {
     if(now-midi_last<12000u) return;
     midi_last=now;
-    if(!usb.config) { midiclock.playing=0; sideman.primed=0; usb.rt_in=0; return; }
+    if(!usb.config) { midiclock.playing=0; sideman.primed=0; usb.rt_in=0; usb_rt_clear(&realtime_out);return; }
     if(usb.rt_in) {
         unsigned start=usb.rt_in==1u;
         usb.rt_in=0;
@@ -363,6 +370,8 @@ void fm1_cstart(void)
     store_open();
 #endif
     fm1_audio_init(board_dma[0],BOARD_WORDS,isr_alnk0,3);
+    fm1_timer5_start(isr_timer5,4);
+    FM1_T5_PRD=1200u; /* 6 MHz / 1200 = 5 kHz, 454 matrix frames/s. */
     fm1_irq_enable_all();
     board_submit((BoardCommand){BOARD_CUE,0,0});
     splash();
@@ -373,6 +382,7 @@ void fm1_cstart(void)
         fm1_wdt_feed();
 #ifdef COMPAS_USB
         compas_usb_poll();
+        compas_editor_tick(ota_now_ms(),usb.config);
         compas_editor_service();
         ota_service();
         compas_midi_service(fm1_ticks());
@@ -410,7 +420,7 @@ void fm1_cstart(void)
 #ifdef COMPAS_EMU_COMPOUND
         emu_compound();
 #endif
-        fm1_input_scan();
+        /* TIMER5 owns the matrix scan even while a screen stripe transfers. */
         int32_t enc[7];
         const uint32_t buttons=fm1_input_edges(0), keys=fm1_in.notes;
         unsigned activity=(buttons|(keys&~panel.held))!=0;
@@ -457,14 +467,27 @@ void fm1_cstart(void)
             stage_work();++stripes;
 #ifdef COMPAS_USB
             /* Keep clock/telemetry service at one-stripe intervals even
-             * when the input/MASTER pass batches two full-frame stripes. */
-            if(paint_kind==3 && measurement==3 && jobs && stripes<2u) {
+             * when the input/MASTER pass batches full-frame stripes. */
+            if(paint_kind==3 && measurement==3 && jobs && stripes<
+#ifdef COMPAS_CPS7
+               4u
+#else
+               2u
+#endif
+               ) {
                 compas_usb_poll();compas_midi_service(fm1_ticks());
             }
 #endif
         } while(jobs && ((paint_kind==1 && measurement==1) ||
-                 (paint_kind==3 && measurement==3 && stripes<2u &&
-                  fm1_ticks()-paint_started<240000u)));
+                 (paint_kind==3 && measurement==3 &&
+#ifdef COMPAS_CPS7
+                  /* Short end-of-region stripes can share a pass. The
+                   * elapsed cap, not four full stripes, bounds the batch. */
+                  stripes<4u && fm1_ticks()-paint_started<240000u
+#else
+                  stripes<2u && fm1_ticks()-paint_started<240000u
+#endif
+                  )));
         uint32_t paint_ticks=fm1_ticks()-paint_started;
         if(compas_foreground_paint_ticks<paint_ticks) compas_foreground_paint_ticks=paint_ticks;
     }

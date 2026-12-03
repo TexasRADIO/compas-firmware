@@ -86,6 +86,14 @@ unsigned cp_board_nearest_step(void)
     unsigned next=s.pos+(s.phase>=s.threshold/2u);
     return next<study()->steps ? next : 0u;
 }
+#ifdef COMPAS_CPS7
+int cp_board_played_offset(void)
+{
+    if(!s.threshold)return 0;
+    int phase=(int)((s.phase*96u+s.threshold/2u)/s.threshold);
+    return s.phase>=s.threshold/2u ? phase-96 : phase;
+}
+#endif
 #endif
 static uint32_t hash(uint32_t h) {
     h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu;
@@ -503,6 +511,9 @@ uint32_t cp_render(uint32_t count) {
             hanan_half_pending=0;
             if(board_hanan_mode) board_hanan_step((s.pos&15u)*2u+1u,0);
         }
+#endif
+#ifdef COMPAS_CPS7
+        board_expression_tick(s.phase);
 #endif
         if(board_roll_keys && board_roll_mode>=ROLL_TRIPLET) {
             unsigned substep=s.pos&3u;

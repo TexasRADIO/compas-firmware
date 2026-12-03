@@ -1,14 +1,17 @@
 // Kumbia level occupies the former snapshot padding after its four controls.
-const kitFromSnapshot=bytes=>bytes.length===140 ? Array.from(bytes.subarray(99,104)) : undefined;
+const kitFromSnapshot=bytes=>(bytes.length===140 || (bytes.length===148 &&
+  new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(140,true)===0x31545043)) ?
+  Array.from(bytes.subarray(99,104)) : undefined;
 
 class BoardAudio {
-  constructor({module, preparedSet, preparedRhythms, standbySong, startupHanan, kitSettings}, rate, publish) {
+  constructor({module, preparedSet, preparedRhythms, preparedTiming, standbySong, startupHanan, kitSettings, language=0}, rate, publish) {
     this.rate=rate;
     this.publish=publish;
     this.module=module;
     this.master=0;
     this.kitSettings=kitSettings;
-    this.use(this.newBoard(preparedSet,preparedRhythms,startupHanan));
+    this.language=language===1?1:0;
+    this.use(this.newBoard(preparedSet,preparedRhythms,startupHanan,preparedTiming));
     if(standbySong) this.board.bench_cue(standbySong);
     this.frames=0;
     this.dirty=true;
@@ -19,7 +22,12 @@ class BoardAudio {
     } else if (m.rhythmAction) {
       this.pendingRhythm=m;
     } else if (m.loadSet) {
-      this.pendingSet={payload:m.loadSet,rhythms:m.loadRhythms};
+      this.pendingSet={payload:m.loadSet,rhythms:m.loadRhythms,timing:m.loadTiming};
+    } else if(m.language!==undefined) {
+      if(m.language===0 || m.language===1) {this.language=m.language;this.board.bench_lang(this.language);}
+    } else if(m.timingCommand) {
+      const result=this.board.bench_timing_command?.(...m.timingCommand)??4;
+      if(result)this.publish({timingResult:result});
     } else if(m.cueSong!==undefined) {
       const cueResult=this.board.bench_cue(m.cueSong);
       if(cueResult) this.publish({cueResult});
@@ -32,7 +40,7 @@ class BoardAudio {
     }
     this.dirty=true;
   }
-  newBoard(payload,rhythms,hanan=false) {
+  newBoard(payload,rhythms,hanan=false,timing) {
     const board=new WebAssembly.Instance(this.module).exports;
     if (payload) {
       if (payload.length!==board.bench_set_size()) throw Error('Invalid prepared set length.');
@@ -42,7 +50,12 @@ class BoardAudio {
       if(rhythms.length!==board.bench_rhythm_slots_size()) throw Error('Invalid show rhythms.');
       new Uint8Array(board.memory.buffer,board.bench_rhythm_slots_buffer(),rhythms.length).set(rhythms);
     }
-    if (!board.bench_boot(Number(Boolean(payload))|(rhythms?2:0)|(hanan?4:0))) throw Error('Invalid prepared set.');
+    if(timing) {
+      if(!board.bench_timing_size || timing.length!==board.bench_timing_size())throw Error('This player cannot load expressive timing.');
+      new Uint8Array(board.memory.buffer,board.bench_timing_buffer(),timing.length).set(timing);
+    }
+    if (!board.bench_boot(Number(Boolean(payload))|(rhythms?2:0)|(hanan?4:0)|(timing?8:0))) throw Error('Invalid prepared set.');
+    board.bench_lang(this.language);
     if(this.kitSettings) {
       board.bench_kit_restore?.(...this.kitSettings.slice(0,4));
       board.bench_kit_level?.(this.kitSettings[4]??100);
@@ -63,12 +76,12 @@ class BoardAudio {
     board.bench_master(this.master);
   }
   loadPending() {
-    const {payload,rhythms}=this.pendingSet;
+    const {payload,rhythms,timing}=this.pendingSet;
     this.pendingSet=undefined;
     let loadResult='playing';
     if (!this.board.bench_playing()) {
       try {
-        this.use(this.newBoard(payload,rhythms));
+        this.use(this.newBoard(payload,rhythms,false,timing));
         loadResult='loaded';
       } catch {
         loadResult='invalid';
@@ -122,12 +135,13 @@ class BoardAudio {
     if(this.pendingShow) {
       this.pendingShow=false;
       const showResult=this.board.bench_show_export();
-      let showSet,showRhythms;
+      let showSet,showRhythms,showTiming;
       if(!showResult) {
         showSet=new Uint8Array(this.board.memory.buffer,this.board.bench_set_buffer(),this.board.bench_set_size()).slice();
         showRhythms=new Uint8Array(this.board.memory.buffer,this.board.bench_rhythm_slots_buffer(),this.board.bench_rhythm_slots_size()).slice();
+        if(this.board.bench_timing_size)showTiming=new Uint8Array(this.board.memory.buffer,this.board.bench_timing_buffer(),this.board.bench_timing_size()).slice();
       }
-      this.publish({showResult,showSet,showRhythms},showSet?[showSet.buffer,showRhythms.buffer]:[]);
+      this.publish({showResult,showSet,showRhythms,showTiming},showSet?[showSet.buffer,showRhythms.buffer,...(showTiming?[showTiming.buffer]:[])]:[]);
       this.dirty=true;
     }
     if(this.pendingRhythm) {
@@ -155,6 +169,12 @@ class BoardAudio {
         this.publish({savedSet},[savedSet.buffer]);
       }
       this.board.bench_read_view();
+      if(this.board.bench_take) {
+        const take=new Uint8Array(this.board.memory.buffer,this.board.bench_take(),this.board.bench_timing_size()).slice();
+        const takeState=this.board.bench_timing_state();this.language=takeState>>>26&1;
+        const conductor=this.board.bench_conductor?new Uint8Array(this.board.memory.buffer,this.board.bench_conductor(),18).slice():undefined;
+        this.publish({take,takeState,conductor},conductor?[take.buffer,conductor.buffer]:[take.buffer]);
+      }
       const state=new Uint8Array(this.board.memory.buffer,this.board.bench_snapshot(),
                                  this.board.bench_snapshot_size()).slice();
       this.kitSettings=kitFromSnapshot(state);

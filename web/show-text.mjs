@@ -90,7 +90,8 @@ function rhythmLines(slot) {
 }
 
 /** {payload, rhythms} (from showPayload) -> compas-song/2 text */
-export function showToText({payload, rhythms}) {
+export function showToText({payload, rhythms, timing}) {
+  if(timing)throw Error('Use the .cpshow format to preserve expressive timing; text export does not yet carry takes.');
   const out = ['compas-song/2',
     '# A Compás show. Steps: X accent, x hit, . rest. Lines starting # are notes.',
     '# Role lanes are 48 steps; 16- and 32-step grooves use the first steps.'];

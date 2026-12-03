@@ -193,4 +193,5 @@ int main(void)
     for(unsigned i=7;i<19;++i)assert(!new_set[15*(BOARD_SET_BYTES/SET_SLOTS)+i]);
     put(BOARD_CUE,15,0);assert(board_view(0).study==0);
     printf("{\"showBytes\":%u,\"bytePrefixInterruptions\":%u,\"legacyMigration\":true,\"generationWrap\":true,\"atomicInvalidAttachment\":true,\"readbackFaults\":true}\n",STORE_SHOW_BYTES,interruptions*2);
+    return 0;
 }

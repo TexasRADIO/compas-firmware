@@ -1,0 +1,69 @@
+{
+  "scope": "actual package boot and virtual USB; no physical unit",
+  "cases": [
+    {
+      "package": "compas-1.4-en.fwsc",
+      "sha256": "baf9a9ecabe03117835293cbfeebc69cabc4977848ac579342d4e973bffc36ad",
+      "language": "en",
+      "chip": "p25q80",
+      "identities": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "playAndStop": true,
+      "callbacks": 1087,
+      "peakIrqUs": 620.1666666666666,
+      "misses": 0,
+      "lateHalves": 0,
+      "clips": 0
+    },
+    {
+      "package": "compas-1.4-en.fwsc",
+      "sha256": "baf9a9ecabe03117835293cbfeebc69cabc4977848ac579342d4e973bffc36ad",
+      "language": "en",
+      "chip": "uc25hq80",
+      "identities": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "playAndStop": true,
+      "callbacks": 1087,
+      "peakIrqUs": 620.1666666666666,
+      "misses": 0,
+      "lateHalves": 0,
+      "clips": 0
+    },
+    {
+      "package": "compas-1.4-es.fwsc",
+      "sha256": "68ab94cde1cab3f8cb0f5f2276c6da6f134412f7f53584e5d1380ec044f819dd",
+      "language": "es",
+      "chip": "p25q80",
+      "identities": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "playAndStop": true,
+      "callbacks": 1087,
+      "peakIrqUs": 625.1666666666666,
+      "misses": 0,
+      "lateHalves": 0,
+      "clips": 0
+    },
+    {
+      "package": "compas-1.4-es.fwsc",
+      "sha256": "68ab94cde1cab3f8cb0f5f2276c6da6f134412f7f53584e5d1380ec044f819dd",
+      "language": "es",
+      "chip": "uc25hq80",
+      "identities": [
+        "FM-1_922",
+        "FM-1_92210004"
+      ],
+      "playAndStop": true,
+      "callbacks": 1087,
+      "peakIrqUs": 625.1666666666666,
+      "misses": 0,
+      "lateHalves": 0,
+      "clips": 0
+    }
+  ]
+}
