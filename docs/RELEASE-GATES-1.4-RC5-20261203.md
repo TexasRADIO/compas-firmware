@@ -30,7 +30,7 @@ check does not independently rebuild the app from that pin.
 | Package safety and virtual install | Both FWSC files pass protected-region and journal-erasure checks; virtual P25Q80 and UC25HQ80 boot, identity, two-generation save and return fixtures passed. |
 | Physical EN/ES transport | Exact RC5 EN/ES installed. Both played/stopped 38 grooves and seven clock cases. EN effects soak 120.59 s; ES effects soak 10.51 s. ES protocol-14 meter/Energy checks passed. Exact EN RC5 was reinstalled and left stopped with VOLUME zero. See `PHYSICAL-RESULT.md`. |
 | Physical key-matrix cadence | Bounded lab diagnostic measured 4995.9 scans/s stopped and 4995.6 scans/s at 180 BPM with maximum effects; all measured scan gaps were 150–300 µs. Exact EN RC5 was restored afterward. This is timing evidence, not visual acceptance. |
-| Installer/website staging | Local EN/ES mock installer journeys and 43 website tests passed; staged assets and metadata match RC5. No deployment occurred. See `SITE-STAGING.md`. |
+| Installer/website staging | Local EN/ES mock installer journeys and 43 website tests passed; staged assets and metadata match RC5. The site branch at `95185e0e` also repairs clean install/play/Sideman URLs that returned 404 in the local production server; the built routes, rendered guide, exact asset readback and mock MIDI journey now pass locally. No deployment occurred. See `SITE-STAGING.md` and `SITE-LOCAL-ROUTES.md`. |
 
 ## Still required before release
 
