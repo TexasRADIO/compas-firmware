@@ -23,14 +23,14 @@ bank = (folder/"727.pack").read_bytes()
     "\n".join(",".join(map(str,bank[i:i+32]))+"," for i in range(0,len(bank),32))+"\n};\n")
 wasm = folder/"browser-board.wasm"
 exports = ("encoders boot song_title cue input master audio snapshot snapshot_size read_view splash draw "
-           "set_buffer set_size playing pull_saved_set update_set_display rhythm_buffer rhythm_size rhythm_export rhythm_import rhythm_slots_buffer rhythm_slots_size show_export lang rails fx_shed speed dac_scale").split()
+           "set_buffer set_size playing pull_saved_set update_set_display rhythm_buffer rhythm_size rhythm_export rhythm_import rhythm_slots_buffer rhythm_slots_size show_export lang rails fx_shed speed dac_scale pre_output").split()
 if hanan:
     exports.extend(("kit_restore", "kit_level"))
 expressive = os.environ.get("COMPAS_CPS7") == "1"
 if expressive:
     exports.extend(("timing_buffer", "timing_size", "take", "timing_command", "timing_state", "conductor"))
 subprocess.run([clang,"--target=wasm32","-fuse-ld=lld","-Oz","-std=c11","-Wall","-Wextra","-Werror",
-                "-Wno-unused-function","-ffreestanding","-fno-builtin","-nostdlib","-DCOMPAS_BOARD","-DCOMPAS_EMU_STORE",
+                "-Wno-unused-function","-ffreestanding","-fno-builtin","-nostdlib","-DCOMPAS_BOARD","-DCOMPAS_EMU_STORE","-DCOMPAS_BENCH_PRE_OUTPUT",
                 *(["-DCOMPAS_HANAN"] if hanan else []),
                 *(["-DCOMPAS_CPS7"] if expressive else []),
                 "-Iboard","-Isrc","-Ibuild","-Ibuild/board","-Wl,--no-entry","-Wl,--strip-all",

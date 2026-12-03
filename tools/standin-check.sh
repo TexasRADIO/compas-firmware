@@ -24,13 +24,13 @@ python3 tools/standin-bank.py "$out"
 
 exports="encoders boot song_title cue input master audio snapshot snapshot_size read_view splash draw
  set_buffer set_size playing pull_saved_set update_set_display rhythm_buffer rhythm_size rhythm_export
- rhythm_import rhythm_slots_buffer rhythm_slots_size show_export lang rails fx_shed speed dac_scale"
+ rhythm_import rhythm_slots_buffer rhythm_slots_size show_export lang rails fx_shed speed dac_scale pre_output"
 flags=""
 for name in $exports; do flags="$flags -Wl,--export=bench_$name"; done
 # Same flags as tools/board-browser.py; build/standin comes first so its 727.inc wins.
 # shellcheck disable=SC2086
 "$wasm_cc" --target=wasm32 -fuse-ld=lld -Oz -std=c11 -Wall -Wextra -Werror \
-    -Wno-unused-function -ffreestanding -fno-builtin -nostdlib -DCOMPAS_BOARD -DCOMPAS_EMU_STORE \
+    -Wno-unused-function -ffreestanding -fno-builtin -nostdlib -DCOMPAS_BOARD -DCOMPAS_EMU_STORE -DCOMPAS_BENCH_PRE_OUTPUT \
     -Iboard -Isrc -I"$out" -Ibuild -Ibuild/board -Wl,--no-entry -Wl,--strip-all \
     -Wl,-z,stack-size=8192 $flags \
     web/board-bench.c src/engine.c board/board.c board/panel.c board/piano.c \

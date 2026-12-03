@@ -187,6 +187,9 @@ int32_t *bench_audio(void)
     fm1_alnk0_irq();
     return board_dma[0];
 }
+#ifdef COMPAS_BENCH_PRE_OUTPUT
+int32_t *bench_pre_output(void) { return board_pre_output(); }
+#endif
 unsigned bench_show_export(void)
 {
     BoardView v=board_view(0);

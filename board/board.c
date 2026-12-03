@@ -35,6 +35,7 @@ typedef struct {
 #include "set.inc"
 #include "board-grooves.inc"
 #include "fx.c"
+#include "output-gain.h"
 _Static_assert(sizeof rhythm_bank/sizeof *rhythm_bank==BOARD_RHYTHM_PATTERNS,"rhythm bank count");
 _Static_assert(sizeof groove_titles/sizeof *groove_titles==BOARD_GROOVE_PRESETS,"groove bank count");
 _Static_assert(sizeof(Song)==86,"Song v2 must keep the full stored show below one sector");
@@ -82,6 +83,11 @@ static const uint8_t score_parts[]={PIANO_FORM_INTRO,PIANO_FORM_VERSE,0,PIANO_FO
 enum { NO_MASTER_REQUEST=255 };
 static uint8_t master_request;
 static uint32_t master_gain;
+static OutputGain output_gain;
+#ifdef COMPAS_BENCH_PRE_OUTPUT
+static int32_t pre_output[BOARD_WORDS];
+int32_t *board_pre_output(void) { return pre_output; }
+#endif
 /* Varispeed is a live master treatment, not part of a song snapshot. Keep two
  * source samples and a hundredth-frame phase; the existing engine block holds
  * at most 130 newly rendered frames. No second PCM block is allocated. */
@@ -235,6 +241,7 @@ void board_init(void)
     read_pos=write_pos=queued=stop=kit=master=result=fault=accent=0;
     brake_q8=0;edited=0;
     master_gain=0;
+    output_gain_reset(&output_gain);
     bass_hit=overlay_hits=0;
     rack_feedback=(RackFeedback){.hits=0};
     board_roll_mode=board_roll_keys=0;
@@ -1640,6 +1647,7 @@ static void render_half(int32_t *out,uint32_t started)
     rack_pending=(RackFeedback){.hits=0};
     unsigned refresh=queued || stop || master_request!=NO_MASTER_REQUEST;
     /* Ramp each new gain over this DMA half. Steady blocks keep exact gain. */
+    uint32_t previous_master_gain=master_gain;
     int32_t gain=(int32_t)master_gain*BOARD_FRAMES;
     int32_t step=0;
     if (master_request!=NO_MASTER_REQUEST) {
@@ -1699,6 +1707,17 @@ static void render_half(int32_t *out,uint32_t started)
         board_stats.fx_shed_blocks+=fx_shed!=0;
         fx_process(dry,out,BOARD_FRAMES,cp_quarter_bpm((view.bpm*speed+50u)/100u));
     }
+#ifdef COMPAS_BENCH_PRE_OUTPUT
+    for(unsigned i=0;i<BOARD_WORDS;++i) pre_output[i]=out[i];
+#endif
+    /* On a downward VOLUME move the ramp still has audible samples in this
+     * half. Use its louder endpoint; the next half can be fully silent. */
+#ifndef COMPAS_OUTPUT_GAIN_BYPASS
+    output_gain_process(&output_gain,out,BOARD_FRAMES,
+                        previous_master_gain>master_gain?previous_master_gain:master_gain);
+#else
+    (void)previous_master_gain; /* reference-PCM host test only */
+#endif
     for(unsigned i=0;i<2*BOARD_FRAMES;i+=2) {
         unsigned railed=0;
         for(unsigned c=0;c<2;++c) {
