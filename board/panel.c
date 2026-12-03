@@ -246,14 +246,16 @@ void panel_master(Panel *panel, int32_t raw)
 {
     if (raw<0 || raw>1023) return;
     unsigned position=(unsigned)raw+1u;
-    /* Learn the parked position at power-on. Deadband keeps a stationary
-     * pot from overriding KNOB4 or unmuting the stopped board. */
+    unsigned level=raw<16 ? 0u : raw>=1008 ? 100u : ((unsigned)raw*100u+511u)/1023u;
+    /* The physical VOLUME knob is the boot level too. A pot left at full
+     * must not boot with the audio master silently at zero. Once read, the
+     * deadband keeps a stationary pot from overriding later adjustments. */
     if (!panel->master_pot) {
-        panel->master_pot=(uint16_t)position;
+        if (board_submit((BoardCommand){BOARD_MASTER,level,0})==CP_OK)
+            panel->master_pot=(uint16_t)position;
         return;
     }
     if (position+12u>panel->master_pot && position<panel->master_pot+12u) return;
-    unsigned level=raw<16 ? 0u : raw>=1008 ? 100u : ((unsigned)raw*100u+511u)/1023u;
     if (board_submit((BoardCommand){BOARD_MASTER,level,0})==CP_OK)
         panel->master_pot=(uint16_t)position;
 }

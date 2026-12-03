@@ -65,7 +65,7 @@ activa ACCENT. El pad de la pantalla se ilumina con cada golpe.
 - **REC** arma el pad elegido para grabar en tiempo real; vuelve a pulsar REC
   para terminar.
 - **SEQ** abre la cuadrícula de dieciséis pasos. Las teclas 1–16 escriben,
-  OCT−/+ cambia de compás y SCL cambia a acentos. SEQ pasa a la vista de tiempo; otra pulsación vuelve a los pads.
+  OCT−/+ cambia de compás y SEL cambia a acentos. SEQ pasa a la vista de tiempo; otra pulsación vuelve a los pads.
 - **PRESETS** elige el banco de ritmos 727. En marcha, cambia en el compás.
 - K1 elige **SONIDO**, K2 **GOLPE**, K3 **ACENTO** y K4 **NIVEL**.
 
@@ -143,6 +143,16 @@ compatibles, pero no las tomas expresivas de la unidad. **Sideman** es una refer
 audio. El reproductor web usa el mismo motor, pero no mide la salida analógica
 de un FM-1.
 
+## Salida de audio hacia la PA
+
+La salida de 3,5 mm del FM-1 lleva los canales izquierdo y derecho. Compás
+envía el mismo ritmo seco a ambos. Usa un cable divisor estéreo hacia dos
+entradas de línea mono, o una sola rama del divisor para una entrada mono.
+Empieza con poca ganancia en la PA y súbela con MASTER. Si conectas un cable
+TRS estéreo a una única entrada mono balanceada, esta puede restar un canal
+del otro y dejar el ritmo casi inaudible. El altavoz interno no sirve para
+medir el nivel de línea.
+
 ## Recuperación y vuelta al firmware oficial
 
 Usa el instalador web en Chrome o Edge de escritorio. Mantén el USB conectado
@@ -166,7 +176,7 @@ esté listo, ¡que suene!
 
 ## 1.4: conserva la toma y ajusta los golpes
 
-En 727, SEQ cambia entre pads, pasos y tiempo de los golpes. En la vista de tiempo: K1 elige el sonido, K2 el paso, K3 adelanta o retrasa el golpe y K4 ajusta Tighten. En 0 conserva el desplazamiento original; en 100 lo reproduce sobre la cuadrícula sin borrar el desplazamiento grabado. SCL activa o quita un flam: un golpe suave 16 ms antes del principal, con menor separación cuando el paso es muy corto. Las primeras dieciséis teclas seleccionan el paso; OCT−/+ cambia de compás. Seleccionar un paso aquí no borra su golpe.
+En 727, SEQ cambia entre pads, pasos y tiempo de los golpes. En la vista de tiempo: K1 elige el sonido, K2 el paso, K3 adelanta o retrasa el golpe y K4 ajusta Tighten. En 0 conserva el desplazamiento original; en 100 lo reproduce sobre la cuadrícula sin borrar el desplazamiento grabado. SEL activa o quita un flam: un golpe suave 16 ms antes del principal, con menor separación cuando el paso es muy corto. Las primeras dieciséis teclas seleccionan el paso; OCT−/+ cambia de compás. Seleccionar un paso aquí no borra su golpe.
 
 Hay espacio para 128 golpes editados entre las dieciséis posiciones del show. Si se llena, la máquina rechaza la nueva edición o SAVE sin guardar a medias; elimina una edición para hacer espacio. Esta toma usa 16/32 pasos. El editor de partes en compás compuesto sigue separado, con 24/48 pasos.
 

@@ -63,7 +63,7 @@ The screen pad flashes when its voice sounds.
 - **ARP** enters ROLL; hold a pad and turn ALGORITHM for the roll rate.
 - **REC** arms the selected pad for real-time recording; press REC again to stop.
 - **SEQ** opens the sixteen-step grid. Keys 1–16 enter hits, OCT−/+ changes
-  bar, and SCL switches accent entry. Press SEQ again for timing, then once more to return to pads.
+  bar, and SEL switches accent entry. Press SEQ again for timing, then once more to return to pads.
 - **PRESETS** selects the 727 rhythm bank. A running preset changes on the bar.
 - K1 chooses **SOUND**, K2 controls **HIT**, K3 **ACCENT**, K4 **LEVEL**.
 
@@ -140,6 +140,15 @@ backup covers its supported fields, not native expressive takes. **Sideman** is 
 audio stream. The browser player runs the matching Compás audio engine but
 does not measure the analogue output of an FM-1.
 
+## Audio output to a PA
+
+The FM-1's 3.5 mm output carries left and right. Compás sends the same dry
+rhythm to both channels. Use a stereo breakout cable to two mono line inputs,
+or use one leg of that breakout for a single mono input. Start with the PA
+gain low, then raise it with MASTER. A stereo TRS cable into one balanced mono
+input can subtract left from right and make the rhythm nearly disappear.
+The built-in speaker is not a line-level measurement.
+
 ## Recovery and return
 
 Use the web installer in desktop Chrome or Edge. Keep USB connected throughout
@@ -163,7 +172,7 @@ band is ready, take it away.
 
 ## 1.4: keep the take, adjust the timing
 
-On 727, SEQ cycles pads → steps → timing → pads. In timing mode, K1 selects the sound, K2 the step, K3 moves that hit early or late, and K4 adjusts Tighten. Tighten 0 preserves the offset; 100 puts playback on the grid without deleting the captured offset. SCL adds or removes a quieter 16 ms grace stroke before the main hit, shortened at fast step rates. The first sixteen keys select a step; OCT−/+ selects the bar. Selecting a step here does not erase its hit.
+On 727, SEQ cycles pads → steps → timing → pads. In timing mode, K1 selects the sound, K2 the step, K3 moves that hit early or late, and K4 adjusts Tighten. Tighten 0 preserves the offset; 100 puts playback on the grid without deleting the captured offset. SEL adds or removes a quieter 16 ms grace stroke before the main hit, shortened at fast step rates. The first sixteen keys select a step; OCT−/+ selects the bar. Selecting a step here does not erase its hit.
 
 The expressive pool holds 128 edited hits across the sixteen-slot show. A full pool refuses a new entry or SAVE atomically; remove an edit to make space. This take grid is 16/32 steps. The existing compound-meter role editor stays separate at 24/48 steps.
 

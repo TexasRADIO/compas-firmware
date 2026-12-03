@@ -16,7 +16,7 @@ and removes hits. The timing page selects an existing hit without deleting it.
 | K4 | Tighten, 0–100 | AJUSTE |
 | First sixteen keys | Select a step in the displayed bar | — |
 | OCT− / OCT+ | First / second bar | — |
-| SCL | Toggle the selected hit's flam | FLAM SÍ / NO |
+| SEL | Toggle the selected hit's flam | FLAM SÍ / NO |
 | SELECT | Change instrument page | — |
 | ALGORITHM | Existing Base/Lift/Break Energy control | — |
 

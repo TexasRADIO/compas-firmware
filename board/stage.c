@@ -923,10 +923,10 @@ static void rack_editor(const Panel *p,BoardView v)
     if(p->rack_edit==2) {
         unsigned selected=p->timing_step-bar;
         if(selected<16) paint(4+(selected%8u)*29u,88+(selected/8u)*36u+27,27,2,CYAN);
-        print(4,155,228,drawing_timing.flam?"SCL FLAM ON / SEQ PADS":"SCL FLAM OFF / SEQ PADS",1,drawing_timing.flam?MINT:CREAM,INK,0);
-    } else print(4,155,228,"SCL ACCENT / SEQ TIMING",1,CREAM,INK,0);
+        print(4,155,228,drawing_timing.flam?"SEL FLAM ON / SEQ PADS":"SEL FLAM OFF / SEQ PADS",1,drawing_timing.flam?MINT:CREAM,INK,0);
+    } else print(4,155,228,"SEL ACCENT / SEQ TIMING",1,CREAM,INK,0);
 #else
-    print(4,155,228,v.accent?"SCL ACCENT / SEQ PADS":"SCL NORMAL / SEQ PADS",1,v.accent?PINK:CREAM,INK,0);
+    print(4,155,228,v.accent?"SEL ACCENT / SEQ PADS":"SEL NORMAL / SEQ PADS",1,v.accent?PINK:CREAM,INK,0);
 #endif
     // All 27 physical positions: only the first sixteen enter steps.
     for(unsigned i=0;i<27;++i) {

@@ -101,7 +101,7 @@ static void rack_header(BoardView v,unsigned sound)
     }
     print(153,39,24,rates[roll],1,roll?CYAN:DIM,PLUM,0);
     print(182,39,24,"REC",1,DIM2,PLUM,0);
-    print(211,39,24,"SCL",1,DIM2,PLUM,0);
+    print(211,39,24,"SEL",1,DIM2,PLUM,0);
 }
 
 static void rack_pads(const Panel *p,BoardView v,unsigned press,unsigned ripple,unsigned cuts,unsigned last)
