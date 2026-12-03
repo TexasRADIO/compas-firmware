@@ -11,7 +11,7 @@
  * fraction of a column period and the button refresh above visible flicker. */
 #define FM1_LED_TICK_US 200u
 #define FM1_LED_DIM_NS 6400u
-#define FM1_LED_MID_N 5u
+#define FM1_LED_MID_N 4u
 #include "fm1_input.h"
 #include "fm1_timer.h"
 #include "fm1_lcd_hw.h"
@@ -83,7 +83,9 @@ static void update_key_lights(uint32_t now,unsigned rapid)
     unsigned pulse=(now/(rapid?1440000u:2880000u))&1u;
     for(unsigned col=0;col<FM1_NCOL;++col) {
         fm1_led[col]=bright_keys[col] | (pulse?queued_keys[col]:0u);
-        fm1_led_dim[col]=dim_keys[col];
+        /* Button legends need a steady floor between their middle-level
+         * frames. The HAL combines DIM and MID without an extra scan. */
+        fm1_led_dim[col]=dim_keys[col] | button_keys[col];
         fm1_led_mid[col]=button_keys[col];
     }
 }
