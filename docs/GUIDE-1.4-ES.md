@@ -65,7 +65,7 @@ activa ACCENT. El pad de la pantalla se ilumina con cada golpe.
 - **REC** arma el pad elegido para grabar en tiempo real; vuelve a pulsar REC
   para terminar.
 - **SEQ** abre la cuadrícula de dieciséis pasos. Las teclas 1–16 escriben,
-  OCT−/+ cambia de compás y SCL cambia a acentos. SEQ vuelve a los pads.
+  OCT−/+ cambia de compás y SCL cambia a acentos. SEQ pasa a la vista de tiempo; otra pulsación vuelve a los pads.
 - **PRESETS** elige el banco de ritmos 727. En marcha, cambia en el compás.
 - K1 elige **SONIDO**, K2 **GOLPE**, K3 **ACENTO** y K4 **NIVEL**.
 
@@ -129,7 +129,7 @@ todavía no existe un respaldo USB completo de esas tomas expresivas.
 
 ## Idioma, USB y herramientas web
 
-En GLO, gira **ALGORITHM** para cambiar EN / ES, incluso durante una canción.
+En GLO, gira **Knob 3** para cambiar EN / ES, incluso durante una canción. ALGORITHM sigue controlando Energy.
 
 Compás envía reloj MIDI a 24 PPQN, Start y Stop. En ritmos rectos, el tempo
 mostrado es la negra. En 6/8 y 12/8, la pantalla cuenta negras con puntillo; el

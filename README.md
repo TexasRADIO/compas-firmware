@@ -26,7 +26,7 @@ the language shown at first boot.
 
 Choose the English-default or Spanish-default package. The firmware identity
 is `FM-1_92210004`. Change the screen language at any time: open GLO and
-turn ALGORITHM. The physical VOLUME control is the overall MASTER. On Kumbia,
+turn Knob 3. ALGORITHM remains Energy. The physical VOLUME control is the overall MASTER. On Kumbia,
 K4 is LEVEL / NIVEL; OCT− and OCT+ change the sample CLOCK / RELOJ in Hz.
 
 The 38 entries are accompaniment studies rather than claims to reproduce a

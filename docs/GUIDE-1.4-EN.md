@@ -63,7 +63,7 @@ The screen pad flashes when its voice sounds.
 - **ARP** enters ROLL; hold a pad and turn ALGORITHM for the roll rate.
 - **REC** arms the selected pad for real-time recording; press REC again to stop.
 - **SEQ** opens the sixteen-step grid. Keys 1–16 enter hits, OCT−/+ changes
-  bar, and SCL switches accent entry. Press SEQ again to return to pads.
+  bar, and SCL switches accent entry. Press SEQ again for timing, then once more to return to pads.
 - **PRESETS** selects the 727 rhythm bank. A running preset changes on the bar.
 - K1 chooses **SOUND**, K2 controls **HIT**, K3 **ACCENT**, K4 **LEVEL**.
 
@@ -126,7 +126,7 @@ updating; there is no complete USB backup of native expressive takes yet.
 
 ## English, Spanish, USB and browser tools
 
-On GLO, turn **ALGORITHM** to switch EN / ES. It can change mid-song.
+On GLO, turn **Knob 3** to switch EN / ES. It can change mid-song. ALGORITHM remains Energy.
 
 Compás sends MIDI clock at 24 PPQN plus Start and Stop. Straight grooves send
 the displayed quarter-note tempo. In 6/8 and 12/8 the display counts
