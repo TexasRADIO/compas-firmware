@@ -17,8 +17,9 @@ not tag, publish, deploy or update directories from this receipt alone.
 
 The files and immutable test receipts are in
 `build/compas-1.4-pa-candidate/`. `RELEASE.json` is checked against the actual
-FWSC bytes, their manifests, slot geometry and source pin by
-`make release-metadata-check`.
+FWSC bytes, their manifests and slot geometry by `make release-metadata-check`.
+The source pin is recorded separately in the build receipts; this metadata
+check does not independently rebuild the app from that pin.
 
 ## Completed for RC5
 
@@ -36,7 +37,7 @@ FWSC bytes, their manifests, slot geometry and source pin by
 | Gate | Required observation |
 | --- | --- |
 | PA level and sound | With the same Harrison Flex-10 LINE inputs, PAD off, gain and stereo breakout, capture RC5 at physical VOLUME 100 and compare with the prior old-build ~-29 dBFS connected-system peak. Listen at safe main-output level to a full groove and Kumbia solo/layer for adequate volume, balance, pumping and harshness. Current RC5 capture is VOLUME-zero floor only. Connected-system readings are not calibrated volts or dBu. |
-| Key and upper-button visibility | Observe selected step-key stability and readability of unselected upper-button legends while playing. The scan counter alone cannot establish this. |
+| Key and upper-button visibility | Observe selected step-key stability and readability of unselected upper-button legends while playing. The scan counter alone cannot establish this. Current code gives upper buttons a middle-level pulse on one of every five 454 Hz matrix frames, about 91 Hz, without a dim pulse between. Selected step lights use the separate full-brightness mask. If the upper row visibly flickers or remains too dim, qualify a lighting change before release; do not call scan cadence visual proof. |
 | Native expressive persistence | On exact RC5, set OFFSET +12 and TIGHT 37 on the 727 TIMING page, enable FLAM with physical SEL, SAVE and power-cycle; verify these values return. A basic TEMPO 101 SAVE/power-cycle passed only on the earlier corrected candidate. The display text `SAVED FOR SESSION` is not a persistent-save pass. See `PANEL-REHEARSAL.md`. |
 | Release publication | After physical acceptance, promote only the verified package/source pins; then verify the public GitHub tag/assets, installer, player, guide and directory metadata from their actual URLs. A local site build is not a live route. |
 
