@@ -59,7 +59,7 @@ the exact control, storage and protocol contracts.
    without moving the main hit to a new grid position.
 4. Use the on-screen panel to reach 727 and cycle SEQ twice. Compare the native
    timing screen with the supplementary controls. Select a step rather than
-   deleting it; SCL changes its flam.
+   deleting it; the physical SEL button toggles its flam.
 5. Stop, SAVE to a song slot, then **Save show**. Reopen that file and check its
    offset, flam and Tighten. Use the full show format, not C7R1/text export.
 6. Switch Language / Idioma while playing. Cue a part on the Band page and
@@ -113,10 +113,14 @@ superseded failures are retained separately to explain the redraw corrections.
 
 The published 1.3 qualification records an app of 565,852 bytes, 11,396 free,
 static RAM outside the effects pool of 25,164 bytes and a conservative linked
-stack sum of 3,112 bytes. The current English app uses 572,608 bytes (4,640
-free); Spanish uses 572,604 bytes (4,644 free). Static RAM is 26,572 bytes
-outside the unchanged 162,240-byte
-effects pool, and linked foreground 2,740 + audio/IRQ 436 = 3,176 bytes.
+stack sum of 3,112 bytes. The earlier 1.4 expressive foundation used 572,608
+bytes EN / 572,604 bytes ES; its static RAM was 26,572 bytes outside the
+162,240-byte effects pool, and its linked foreground 2,740 + audio/IRQ 436 =
+3,176-byte stack sum. These are dated foundation measurements, not RC5 size
+pins. Exact RC5 app size is 573,372 bytes EN / 573,368 bytes ES, leaving
+2,756 / 2,760 bytes in its 576,128-byte journal-safe slot. The RC5 strict
+receipts record a 508-byte foreground stack watermark; do not substitute it
+for a linked stack bound.
 Across the eight accepted audio/display runs, peak IRQ is 1,870.167 µs,
 with no missed/late callbacks, clipping or safety shedding. Worst R3 is
 118.630 ms; worst foreground paint pass is 19.942 ms. Both have narrow
