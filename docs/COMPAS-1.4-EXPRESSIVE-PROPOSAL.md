@@ -34,7 +34,7 @@ the current rack pattern, not independently per lane. It does not rewrite the
 arrangement's FEEL or change the quarter-note 24 PPQN contract.
 
 SEQ on 727 cycles pads → steps → timing → pads. Steps adds/removes hits; timing
-selects one, with K1 sound, K2 step, K3 early/late, K4 Tighten and SCL flam.
+selects one, with K1 sound, K2 step, K3 early/late, K4 Tighten and SEL flam.
 OCT−/+ changes bar. ROLL retains its existing gesture. The timing screen and
 supplementary review controls are bilingual. Surrounding legacy browser
 utilities retain their existing English labels.

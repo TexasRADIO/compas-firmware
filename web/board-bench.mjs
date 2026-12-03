@@ -490,7 +490,7 @@ for(const [encoder,label] of encoders.entries()) {
   }));
   $('encoders').append(el);
 }
-const controls=['OCT−','OCT+','FX','SCL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
+const controls=['OCT−','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
 for(const [i,label] of controls.entries()) {
   const press=()=>send({buttons:1<<i});
   const control=button(label,label==='PLAY'?play:press);

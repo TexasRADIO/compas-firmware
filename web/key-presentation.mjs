@@ -81,7 +81,7 @@ function keyPresentation(bytes,catalog) {
   });
   const scoreHint='White keys: song sections. '+(v[38]?'Upper keys: guide and hold. ':'Second upper key: hold. ')+(v[73]?'Third upper key: bolero. ':'')+'Drums at either side.';
   const hint=band?(v[31]?scoreHint:'Six centre white keys: song parts. Upper keys: layers and bass. Drums at either side.'):
-    steps&&edit===2?'First 16 keys select a step. Knobs: sound, step, offset, Tighten. SCL toggles flam. SEQ returns to pads.':
+    steps&&edit===2?'First 16 keys select a step. Knobs: sound, step, offset, Tighten. SEL toggles flam. SEQ returns to pads.':
     steps?'First 16 keys: steps. KNOB1 chooses the sound. OCT− / OCT+ changes bar.':
     rack?(v[31]?'First 15 keys: live 727 sounds. Key 16: accent.':
       'First 15 keys: 727 sounds. ARP rolls, REC records the selected lane and SEQ edits steps. Key 16: accent.'):
