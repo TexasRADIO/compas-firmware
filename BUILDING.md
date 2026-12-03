@@ -21,11 +21,11 @@ COMP_USB=1 COMP_EMU_STORE=1 COMP_RELEASE=1 COMPAS_CPS7=1 COMPAS_LANG_DEFAULT=0 s
 python3 -B tools/board-emu.py build/board store prepare
 ```
 
-Use `COMPAS_LANG_DEFAULT=1` for Spanish. In the exact RC5 build, English is
-573,372 bytes and Spanish is 573,368 bytes. The journal-safe application limit
-is 576,128 bytes, leaving 2,756 / 2,760 bytes. The exact package and app
-hashes are pinned in `RELEASE.json`; run `make release-metadata-check` against
-the retained RC5 package directory before preparing a release.
+Use `COMPAS_LANG_DEFAULT=1` for Spanish. In the exact RC6 build, both
+languages are 573,372 bytes. The journal-safe application limit is 576,128
+bytes, leaving 2,756 bytes each. The exact package and app hashes are pinned
+in `RELEASE.json`; run `make release-metadata-check` against the retained RC6
+candidate directory before preparing a release.
 The packaged application starts after the 0x120 entry prefix in the XIP image.
 
 Public packaging uses the already-published Compás 1.3 English package as the

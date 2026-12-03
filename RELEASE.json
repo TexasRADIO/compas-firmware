@@ -2,8 +2,8 @@
   "schema": "compas-release/v1",
   "product": "Comp\u00e1s",
   "version": "1.4",
-  "candidateBuild": "RC5",
-  "binarySourceCommit": "e6210d168e3691cbb12be0e1e4c8e6cce05c6bc8",
+  "candidateBuild": "RC6",
+  "binarySourceCommit": "6727818a7a8ce81e1e500c0430c8081a8560b140",
   "promotedCandidate": null,
   "firmwareIdentity": "FM-1_92210004",
   "sharedEditorIncluded": false,
@@ -19,15 +19,15 @@
       "file": "compas-1.4-en.fwsc",
       "defaultLanguage": "en",
       "bytes": 610086,
-      "sha256": "3835c38a62d78cbe2d2f3d33816716cb85b345cebc8857c942098b4f5d8b8f9d",
-      "applicationSHA256": "0d28095c0728b19bbc69ee72984e0ca434b3c6ec2c7f64e3569d2343bec21a33"
+      "sha256": "5ca015bd68a27df3de38e98b81e80b470c7efbfecc460a5a99226705d2770dad",
+      "applicationSHA256": "d25b46826ce321c55cdd56fefe355c8182a74f048d377535c420c429cd9c9e0c"
     },
     "es": {
       "file": "compas-1.4-es.fwsc",
       "defaultLanguage": "es",
       "bytes": 610086,
-      "sha256": "21f36c9b9672bd752832e0bb7a77732f49587e1246ba9de6461f4cf3ab0a571a",
-      "applicationSHA256": "8d1c29a863b304c7912bb824220dfe870186bb34ee03c5cbe5833fcfb99dda4d"
+      "sha256": "0a4002bab0dcededd1515ce755ee5276e1dd8909f59060beaeb38aeac0240003",
+      "applicationSHA256": "e9553b0c1c1c38e23855812a80350aaae663a0bbb0c32fb3be566774e16d57b3"
     }
   },
   "application": {
@@ -47,13 +47,13 @@
         "bytes": 573372,
         "slot": 576128,
         "free": 2756,
-        "sha256": "0d28095c0728b19bbc69ee72984e0ca434b3c6ec2c7f64e3569d2343bec21a33"
+        "sha256": "d25b46826ce321c55cdd56fefe355c8182a74f048d377535c420c429cd9c9e0c"
       },
       "es": {
-        "bytes": 573368,
+        "bytes": 573372,
         "slot": 576128,
-        "free": 2760,
-        "sha256": "8d1c29a863b304c7912bb824220dfe870186bb34ee03c5cbe5833fcfb99dda4d"
+        "free": 2756,
+        "sha256": "e9553b0c1c1c38e23855812a80350aaae663a0bbb0c32fb3be566774e16d57b3"
       }
     }
   },
@@ -64,18 +64,18 @@
   "persistentShows": true,
   "updateClearsShowJournal": true,
   "qualification": {
-    "nativeAudioAndRedraw": "pass, both languages, final identity",
+    "nativeAudioAndRedraw": "RC6 strict real-bank maximum load pass, both languages; RC5 to RC6 packaged Play PCM byte-identical in both languages",
     "packageProtectedRegions": "pass, pinned Comp\u00e1s 1.3 reference plus mutation refusals",
-    "packagedBootBothFlashChips": "pass, both languages",
+    "packagedBootBothFlashChips": "RC6 pass, both languages on virtual P25Q80 and UC25HQ80",
     "virtualUsb": "pass, nine cases per language",
     "physicalEnglishAndSpanishUsbTransportClock": "pass on 2026-12-03: RC5 EN and ES each played all 38 grooves and seven clock cases; EN effects soak 120.59 s, ES effects soak 10.51 s",
     "physicalV15RoundTripForExactCandidate": "not attempted: current independent m-bootloader head differs from official V15; boot-head protection retained",
-    "physicalControlsAndSavePowerCycle": "basic tempo SAVE/power-cycle passed on an earlier corrected candidate; RC5 expressive offset/flam/TIGHTEN and panel recall remain open",
-    "analogueOutputAndPaLevel": "RC5 VOLUME-zero Harrison floor measured; VOLUME-100 paired capture, loudness and listening remain open",
-    "physicalMatrixScan": "pass on 2026-12-03: 4995.9 scans/s stopped and 4995.6 scans/s at 180 BPM maximum effects, all measured gaps 150-300 us; visual readability remains open",
+    "physicalControlsAndSavePowerCycle": "basic tempo SAVE/power-cycle passed on an earlier corrected candidate; RC6 expressive offset/flam/TIGHTEN and panel recall remain open",
+    "analogueOutputAndPaLevel": "RC5 VOLUME-zero Harrison floor measured; RC6 VOLUME-100 paired capture, loudness and listening remain open",
+    "physicalMatrixScan": "RC5 pass on 2026-12-03: 4995.9 scans/s stopped and 4995.6 scans/s at 180 BPM maximum effects, all measured gaps 150-300 us; RC6 scan and visual readability remain open",
     "physicalProtocol14MeterAndEnergy": "ES RC5 passed meter/pulse snapshots and Energy queue/cancel/land; EN RC5 semantic check not repeated",
-    "physicalCompas13RoundTrip": "passed on earlier corrected 1.4 candidate; exact RC5 to 1.3 return not repeated; protected return path retained"
+    "physicalCompas13RoundTrip": "passed on earlier corrected 1.4 candidate; exact RC5 and RC6 to 1.3 return not repeated; protected return path retained"
   },
-  "releaseStatus": "candidate-scan-qualified-pa-visual-expressive-save-pending",
+  "releaseStatus": "candidate-rc6-offline-pass-physical-pa-visual-expressive-save-pending",
   "showFormat": "CPS7 / cpshow v3"
 }
