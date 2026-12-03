@@ -19,7 +19,7 @@ spec.loader.exec_module(pa)
 
 
 def passes(pack, rel, raw, bb1):
-    return all(ok for ok, _ in pa.check(pack, rel, raw, bb1))
+    return all(ok for ok, _ in pa.check(pack, rel, raw, bb1, unit_store=True))
 
 
 def main(argv):
@@ -34,9 +34,11 @@ def main(argv):
     head = bytearray(flash); head[0x200] ^= 0xFF
     long = bytes(flash) + b"\xFF" * (0xEA000 - len(flash))
     other_loader = bytearray(loader); other_loader[-1] ^= 0x01
+    occupied_journal = bytearray(flash); occupied_journal[0x91000] = 0
     cases = {"changed boot head": pack.ufw(bytes(head), loader, identity),
              "flash.bin reaching BTIF": pack.ufw(long, loader, identity),
-             "different loader": pack.ufw(bytes(flash), bytes(other_loader), identity)}
+             "different loader": pack.ufw(bytes(flash), bytes(other_loader), identity),
+             "non-erased journal": pack.ufw(bytes(occupied_journal), loader, identity)}
     for name, raw in cases.items():
         assert not passes(pack, rel, raw, bb1), f"{name} must fail"
         print(f"refused: {name}")

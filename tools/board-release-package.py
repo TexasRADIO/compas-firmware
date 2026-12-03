@@ -18,6 +18,8 @@ BB1_R85_SHA256 = "7c3c9524d2b689fb095017a2ee2fb1c1a475a9be3182f5055faf62274d74e3
 BB1_PRODUCT = "FM-1_92200201"
 BB1_LOADER_SHA256 = "a48ee499520cb16750e2504264bd8a8cd3e13ea953bbf319537cb840eb0d2115"
 XIP_PREFIX = 0x120
+JOURNAL_START = 0x91000
+JOURNAL_END = 0x93000
 REFERENCE_PACKAGES = {
     "c86d24df7f3613643e70fc7aa2d9ef3d10632e5bb6132084eb9b40d9d7c6bcb5": ("Compás 1.3 English", "FM-1_92210003"),
     "338f313653664c7f2ae9b8bd2e791c4c3cda7d9566eff1146aebcda3f9486e1e": ("Compás 1.3 Spanish", "FM-1_92210003"),
@@ -78,13 +80,34 @@ def sdk_parts(pack, flash):
     region = bytearray(flash[0x4000:])
     pack.sfc(region, 0, len(region), 0, pack.KEY)
     cfg_off, cfg_len = entry_fields(region[32 + 32:32 + 64])        # second app-area entry: cfg_tool.bin
-    block = 0x120 + pack.APP_SLOT + cfg_len
+    app_off, app_len = entry_fields(region[32:64])
+    block = cfg_off + cfg_len
     eq_off = block + 32                                             # cfg directory, then its eq entry
     _, eq_len = entry_fields(region[eq_off:eq_off + 32])
     return {"uboot.boot": bytes(flash[spl_off:spl_off + spl_len]),
             "cfg_tool.bin": bytes(region[cfg_off:cfg_off + cfg_len]),
             "cfg/eq_cfg_hw.bin": bytes(region[eq_off + 32:eq_off + 32 + eq_len]),
-            "app": bytes(region[0x120:0x120 + pack.APP_SLOT])}
+            "app": bytes(region[app_off:app_off + app_len])}
+
+
+def unit_store_slot(parts):
+    """Keep the app AND SDK directory out of both raw journal sectors."""
+    metadata = len(parts["cfg_tool.bin"]) + 64 + len(parts["cfg/eq_cfg_hw.bin"])
+    # Keep the following SDK file aligned, leaving any final gap erased.
+    return (JOURNAL_START - 0x4000 - XIP_PREFIX - metadata) & ~31
+
+
+def unit_store_flash(pack, app, parts):
+    """Use the pinned encoder with a bounded slot; never patch encrypted CRCs."""
+    original_slot = pack.APP_SLOT
+    try:
+        pack.APP_SLOT = unit_store_slot(parts)
+        flash = pack.flash_image(app, pack.KEY)
+    finally:
+        pack.APP_SLOT = original_slot
+    if flash[JOURNAL_START:JOURNAL_END] != b"\xff" * (JOURNAL_END-JOURNAL_START):
+        raise SystemExit("The packaged journal is not raw erased NOR.")
+    return flash
 
 
 def main(argv):
@@ -116,13 +139,13 @@ def main(argv):
     if xip[:XIP_PREFIX] != b"\xFF" * XIP_PREFIX:
         raise SystemExit("Expected the linked XIP image (0x120 bytes of 0xFF, then the app).")
     app = xip[XIP_PREFIX:]
-    app_limit=0x91000-0x4120 if unit_store else pack.APP_SLOT
+    app_limit=unit_store_slot(parts) if unit_store else pack.APP_SLOT
     identity = re.search(r'#define FELUCCA_ID "([^"]+)"', (ROOT / "board/usb/identity.h").read_text())[1]
     if identity.encode() + b"\0" not in app:
         raise SystemExit("The app does not carry the Compás updater identity; build with COMP_USB=1.")
     if len(app) > app_limit:
         raise SystemExit(f"app {len(app)} B exceeds its declared limit {app_limit} B")
-    compas_flash = pack.flash_image(app, pack.KEY)
+    compas_flash = unit_store_flash(pack,app,parts) if unit_store else pack.flash_image(app, pack.KEY)
     raw = pack.ufw(compas_flash, loader, identity)
     check = sdk_parts(pack, compas_flash)
     if check["app"][:len(app)] != app or any(check[k] != parts[k] for k in ("uboot.boot", "cfg_tool.bin", "cfg/eq_cfg_hw.bin")):
@@ -131,7 +154,7 @@ def main(argv):
     spec = importlib.util.spec_from_file_location("compas_pkg_assert", ROOT / "tools/compas-pkg-assert.py")
     guard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(guard)
-    failed = [m for ok, m in guard.check(pack, guard.release_tool(), raw, bb1) if not ok]
+    failed = [m for ok, m in guard.check(pack, guard.release_tool(), raw, bb1, unit_store=unit_store) if not ok]
     if failed:
         raise SystemExit("Protected-region check failed: " + "; ".join(failed))
     out.mkdir(parents=True, exist_ok=True)
@@ -144,7 +167,7 @@ def main(argv):
                 "reference": {"name": reference_name, "sha256": hashlib.sha256(bb1).hexdigest()},
                 "referenceRoundTrip": "flash image and package rebuilt byte-identical",
                 "protectedRegions": "head identical to pinned reference; nothing at or above 0x93000 (BTIF, key_mac)",
-                "layout": ("standard Compás envelope; app ends before 0x91000; A/B show at 0x91000-0x92FFF" if unit_store else
+                "layout": ("Compás envelope; app and SDK metadata end before 0x91000; raw erased A/B show at 0x91000-0x92FFF" if unit_store else
                            "standard Compás (app 0x4000-0x93000); no saved show on the device"),
                 "savedShowSurvivesPowerOff": unit_store,
                 "savedShowSurvivesFirmwareUpdate": False}

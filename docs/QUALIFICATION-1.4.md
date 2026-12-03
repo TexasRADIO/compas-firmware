@@ -1,6 +1,6 @@
 # Compás 1.4 qualification — updated 3 December 2026
 
-Status: offline, packaged-emulator and physical USB qualification pass. Both final packages have run on the shared FM-1. Publication, physical panel/SAVE-power-cycle checks and an exact official-V15 roundtrip remain uncompleted. See [the physical receipt](PHYSICAL-1.4-20261203.md).
+Status: RELEASE HELD. Joe's physical SAVE test on 3 December reported SAVED FOR SESSION. The original candidate has a package/journal overlap; its existing audio and USB results remain valid only within their recorded scope. Corrected packages require renewed packaged SAVE/reboot and physical qualification. See [the storage correction](STORE-PACKAGE-FIX-20261203.md) and [the earlier physical receipt](PHYSICAL-1.4-20261203.md). Publication, physical panel/SAVE-power-cycle checks and an exact official-V15 roundtrip remain uncompleted.
 
 The final EN/ES XIP images differ from the fully qualified foundation images only at byte 89736: the last updater-identity digit changes from 3 to 4. Each file has exactly one changed byte; machine instructions, sound data, displays and storage logic are unchanged. Per-language comparisons and final receipts are in `qualification-1.4/`.
 

@@ -1,0 +1,26 @@
+{
+  "file": "compas-1.4-en.fwsc",
+  "bytes": 610086,
+  "sha256": "f285a5e6bb417f41331bd678837cccc22110945d597ec6ef2d4eacd6b3650fef",
+  "product": "FM-1_92210004",
+  "language": "en",
+  "app": {
+    "bytes": 572608,
+    "slot": 576128,
+    "free": 3520,
+    "sha256": "8bd411e7ce06a0f89c97f0b39072557750f24f5792da0f5ccb3720e90428ea72"
+  },
+  "loader": {
+    "from": "Comp\u00e1s 1.3 English",
+    "sha256": "a48ee499520cb16750e2504264bd8a8cd3e13ea953bbf319537cb840eb0d2115"
+  },
+  "reference": {
+    "name": "Comp\u00e1s 1.3 English",
+    "sha256": "c86d24df7f3613643e70fc7aa2d9ef3d10632e5bb6132084eb9b40d9d7c6bcb5"
+  },
+  "referenceRoundTrip": "flash image and package rebuilt byte-identical",
+  "protectedRegions": "head identical to pinned reference; nothing at or above 0x93000 (BTIF, key_mac)",
+  "layout": "Comp\u00e1s envelope; app and SDK metadata end before 0x91000; raw erased A/B show at 0x91000-0x92FFF",
+  "savedShowSurvivesPowerOff": true,
+  "savedShowSurvivesFirmwareUpdate": false
+}

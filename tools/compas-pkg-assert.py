@@ -29,7 +29,7 @@ def release_tool():
     return module
 
 
-def check(pack, rel, compas_raw, bb1_raw):
+def check(pack, rel, compas_raw, bb1_raw, unit_store=False):
     """list of (ok, message)"""
     results = []
     bb1_ok = rel.reference_pin(bb1_raw) is not None
@@ -48,15 +48,20 @@ def check(pack, rel, compas_raw, bb1_raw):
             results.append((len(flash) <= start, f"{name} {start:#08x}-{end:#08x}: not in the package"))
     results.append((flash[:HEAD_END] == theirs["flash.bin"][:HEAD_END],
                     f"bootloader head 0x000000-{HEAD_END:#08x}: identical to pinned reference"))
+    if unit_store:
+        results.append((len(flash) == APP_END and flash[0x91000:APP_END] == b"\xff" * 0x2000,
+                        "persistent journal 0x91000-0x93000 is raw erased NOR, outside encrypted app/SDK data"))
     return results
 
 
 def main(argv):
+    unit_store = "--unit-store" in argv
+    argv = [arg for arg in argv if arg != "--unit-store"]
     if len(argv) != 3:
         raise SystemExit(__doc__)
     rel = release_tool()
     pack = rel.packager(Path(argv[0]))
-    results = check(pack, rel, Path(argv[1]).read_bytes(), Path(argv[2]).read_bytes())
+    results = check(pack, rel, Path(argv[1]).read_bytes(), Path(argv[2]).read_bytes(), unit_store=unit_store)
     for ok, message in results:
         print(("OK    " if ok else "FAIL  ") + message)
     return 0 if all(ok for ok, _ in results) else 1

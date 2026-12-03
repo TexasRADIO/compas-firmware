@@ -1,0 +1,16 @@
+{
+  "scope": "Exact .fwsc plus its raw flash in strict emulator; no physical device",
+  "packageSHA256": "baf9a9ecabe03117835293cbfeebc69cabc4977848ac579342d4e973bffc36ad",
+  "checks": {
+    "p25q80": {
+      "oldFailureReproduced": true,
+      "result": "SAVED FOR SESSION",
+      "flashUnchanged": true
+    },
+    "uc25hq80": {
+      "oldFailureReproduced": true,
+      "result": "SAVED FOR SESSION",
+      "flashUnchanged": true
+    }
+  }
+}

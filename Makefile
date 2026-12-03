@@ -57,6 +57,7 @@ test: all build/test build/test-provision build/test-provision-transfer build/te
 	python3 -B tests/test_board_install_plan.py
 	python3 -B tests/test_board_candidate_inventory.py
 	python3 -B tests/test_board_loader_package.py
+	python3 -B tests/test_release_store_layout.py
 	python3 -B tests/test_board_browser_pages.py
 	python3 -B tests/test_board_native_inputs.py
 	CC="$(CC)" WASM_CC="$(WASM_CC)" sh tools/standin-check.sh
@@ -82,7 +83,7 @@ board-check: build/test-expressive-timing build/test-show-codec
 #   make package-check COMP_BSP=... COMPAS_PKG=compas-1.4-en.fwsc COMPAS_REFERENCE=compas-1.3-en.fwsc
 COMPAS_REFERENCE ?= $(BB1_R85)
 package-check:
-	python3 -B tools/compas-pkg-assert.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)"
+	python3 -B tools/compas-pkg-assert.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)" --unit-store
 	python3 -B tests/compas-pkg-assert-test.py "$(COMP_BSP)" "$(COMPAS_PKG)" "$(COMPAS_REFERENCE)"
 serve: build/engine.wasm
 	python3 -m http.server --bind 127.0.0.1 8765
