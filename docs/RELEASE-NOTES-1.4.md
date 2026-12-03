@@ -1,6 +1,6 @@
 # Compás 1.4 release candidate
 
-Prepared 2 December 2026; not yet publicly released.
+Prepared 2 December 2026; physical USB qualification added 3 December. Not yet publicly released.
 
 - Reversible early/late timing and Tighten for recorded 727 takes, with a deliberate quieter flam before the main hit.
 - SEQ cycles pads → steps → timing. Timing: K1 sound, K2 step, K3 offset, K4 Tighten; SCL toggles flam.
@@ -13,4 +13,4 @@ The factory 38 source-labelled studies and neutral playback remain unchanged. Ex
 
 Firmware identity: `FM-1_92210004`. Both downloads contain both languages and differ in first-boot language. Installation clears the journal. Browser show export preserves timing; existing USB Editor 13 does not export or restore native expressive takes. Keep this distinction explicit before any update or downgrade.
 
-The final installer packages pass protected-region mutation tests and boot/transport on both virtual chips. Native audio/display/USB evidence is in QUALIFICATION-1.4.md. Exact-device physical installation, recovery and save/power-cycle qualification remain pending. Analogue voltage has not been measured.
+The final installer packages pass protected-region mutation tests and boot/transport on both virtual chips. Native audio/display/USB evidence is in QUALIFICATION-1.4.md. Both language packages now pass physical USB groove/clock/transport checks and a Compás 1.3 rollback/reinstall. Panel SAVE/power-cycle checks remain pending. The exact official V15 return was not attempted on the unit with m-bootloader; the boot-head protection remains in force. Analogue voltage has not been measured.

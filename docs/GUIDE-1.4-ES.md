@@ -151,6 +151,11 @@ por botones indicada por el instalador, conecta de nuevo y repite. Para volver
 al firmware oficial, elige en el instalador un paquete FM-1 original y sin
 modificar de M-VAVE. Nunca desconectes el equipo durante una escritura.
 
+Para volver al firmware oficial desde este instalador, el área de arranque de
+la unidad debe coincidir con la del paquete oficial. Si tienes m-bootloader,
+sigue su procedimiento documentado de restauración. Compás rechaza una
+cabecera distinta; no fuerces la escritura.
+
 ## Créditos
 
 Compás es software libre GPL-3.0-only. Sonidos y patrones Hanan Cumbia:

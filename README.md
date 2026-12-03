@@ -7,8 +7,9 @@ keyboard and the band changes on the musical boundary.
 
 1.4 adds reversible timing, Tighten and deliberate flam strokes to the 727,
 a CPS7 journal and versioned `.cpshow` v3 files. SEQ cycles pads, steps and
-timing. Source and installable packages are prepared; physical qualification
-and publication are still pending.
+timing. Both language packages have passed physical USB playback, clock and
+return-to-Compás-1.3 checks. Final publication is pending; the qualification
+report separates these results from untested panel and stock-return checks.
 
 The existing bank contains 38 source-labelled groove studies, with 6/8
 and 12/8 timing. Kumbia has its own LEVEL / NIVEL control. The instrument retains the corrected

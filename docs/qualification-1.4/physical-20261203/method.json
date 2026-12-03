@@ -1,0 +1,17 @@
+{
+  "transport": "Native CoreMIDI bridge substituted for mido in the existing tools/board-unit-check.py journey. No firmware changes.",
+  "sources": {
+    "tools/board-unit-check.py": "e0e0048a155a7aac667d25455d5c768093302cafad2d6feedb34921c43013d84",
+    "build/physical-1.4-20261203/unit-native.py": "b40feddc67d8dbcaab903c6a84034a471f9b4061855e46defe3d47b561a73dc1",
+    "build/physical-1.4-20261203/semantic-native.py": "7d3a05993b7691bde963a741568d84211b1ba4976eda0dbc697dc408f6538ab3",
+    "build/physical-1.4-20261203/native.py": "091a9acddee7ab1f1586589bad9742f32e489d563043b768c6a239eff0da1fdd",
+    "build/physical-1.4-20261203/coremidi.swift": "e280265086884fb91ce9fe0c1103fadc9b8a3fb73fa1451381e0a5d3b8d653dd",
+    "build/physical-1.4-20261203/fm1_install.py": "338e3a1b10395750ee7b58a688008435748d10948f9e172c7033e3231ce3e6c0"
+  },
+  "rawEvidenceDirectory": "/Volumes/Orange Base/Codex Workspaces/big-beat-studio/.compas-expressive-20261202/build/physical-1.4-20261203",
+  "issues": [
+    "Host initially rejected the expected loader PID 1209:0002; corrected to the exact observed loader on the same USB location and resumed only after ota-FM-1_900 identity.",
+    "CoreMIDI cached the prior Big Beat/FM-1 label. Physical location plus the exact Compas handshake identifies the target.",
+    "R47 STOP acknowledgement was not verified; not counted as a passed check. The separately authorized updater passed its device package check."
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "finishedUTC": "2026-12-03T14:20:05.311272+00:00",
+  "identity": "FM-1_92210004",
+  "package": "compas-1.4-en.fwsc",
+  "sha256": "baf9a9ecabe03117835293cbfeebc69cabc4977848ac579342d4e973bffc36ad",
+  "usbLocation": "0x01100000",
+  "usb": {
+    "USB Product Name": "Compas",
+    "USB Vendor Name": "Texas Radio & The Big Beat",
+    "idVendor": 4617,
+    "idProduct": 1,
+    "locationID": 17825792
+  },
+  "midiInventory": {
+    "inputs": [
+      {
+        "model": "FM-1",
+        "name": "MIDI",
+        "manufacturer": "Big Beat"
+      },
+      {
+        "model": "Elite",
+        "manufacturer": "SMK-37",
+        "name": "MIDI"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "MIDI",
+        "model": "FM-1",
+        "manufacturer": "Big Beat"
+      },
+      {
+        "manufacturer": "SMK-37",
+        "model": "Elite",
+        "name": "MIDI"
+      }
+    ]
+  },
+  "language": 0,
+  "playing": false,
+  "masterChangedByTests": false,
+  "nativeMidiHelpersClosed": true,
+  "leaseOwner": "Compas 1.4 physical qualification",
+  "leasePid": 41685,
+  "leaseReleased": true,
+  "stateQualification": "Fresh application handshake, editor stopped state and English Sideman reports. No visual/analogue claim."
+}

@@ -148,6 +148,11 @@ shown by the installer, then reconnect and retry. To return to official
 firmware, supply an unchanged M-VAVE FM-1 package to the return section of the
 installer. Never unplug during a write.
 
+Returning to official firmware through this installer requires the unit’s boot
+area to match the official package. If your unit uses m-bootloader, follow its
+documented restore procedure. Compás refuses a different boot header; do not
+force the write.
+
 ## Credits
 
 Compás is free software under GPL-3.0-only. Hanan Cumbia sounds and patterns:

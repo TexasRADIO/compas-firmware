@@ -66,11 +66,13 @@
     "packageProtectedRegions": "pass, pinned Comp\u00e1s 1.3 reference plus mutation refusals",
     "packagedBootBothFlashChips": "pass, both languages",
     "virtualUsb": "pass, nine cases per language",
-    "physicalEnglishAndSpanishUsbTransportClock": "pending for 1.4",
-    "physicalV15RoundTripForExactCandidate": "pending",
-    "physicalControlsAndSavePowerCycle": "pending",
-    "analogueOutputAndPaLevel": "unmeasured"
+    "physicalEnglishAndSpanishUsbTransportClock": "pass on 2026-12-03: both packages, all 38 grooves, seven clock cases each, 120-second effects-on soak each",
+    "physicalV15RoundTripForExactCandidate": "not attempted: current independent m-bootloader head differs from official V15; boot-head protection retained",
+    "physicalControlsAndSavePowerCycle": "not exercised in this remote USB session",
+    "analogueOutputAndPaLevel": "unmeasured",
+    "physicalProtocol14MeterAndEnergy": "pass, both languages: meter/pulse snapshot and Energy queue/cancel/land",
+    "physicalCompas13RoundTrip": "pass: 1.4 ES -> pinned public 1.3 EN -> exact 1.4 EN"
   },
-  "releaseStatus": "candidate-awaiting-physical-qualification",
+  "releaseStatus": "candidate-physical-usb-qualified-publication-pending",
   "showFormat": "CPS7 / cpshow v3"
 }

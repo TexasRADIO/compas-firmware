@@ -1,6 +1,6 @@
-# Compás 1.4 qualification — release preparation, 2 December 2026
+# Compás 1.4 qualification — updated 3 December 2026
 
-Status: offline and packaged-emulator checks pass; physical release gates pending. No 1.4 device installation or publication has occurred in this pass.
+Status: offline, packaged-emulator and physical USB qualification pass. Both final packages have run on the shared FM-1. Publication, physical panel/SAVE-power-cycle checks and an exact official-V15 roundtrip remain uncompleted. See [the physical receipt](PHYSICAL-1.4-20261203.md).
 
 The final EN/ES XIP images differ from the fully qualified foundation images only at byte 89736: the last updater-identity digit changes from 3 to 4. Each file has exactly one changed byte; machine instructions, sound data, displays and storage logic are unchanged. Per-language comparisons and final receipts are in `qualification-1.4/`.
 
@@ -21,14 +21,35 @@ Maximum-effects and live-edit strict workloads were rerun for both final identit
 
 Final live-edit R3: EN 118.630 ms / ES 115.946 ms. Final maximum/live-edit IRQ peak: 1.801 ms. The unchanged foundation DRIVE workload reaches 1.870 ms; the callback deadline is 2.901 ms, and the review headroom gate is 2.000 ms. R3 and foreground paint retain narrow margins under 120 ms and 20 ms respectively. No limits or SPI clock were raised.
 
+## Physical session — 3 December 2026
+
+The English and Spanish final packages installed through the normal updater and
+reported `FM-1_92210004`. Each passed all 38 groove Start/Stop checks, seven
+straight/compound clock cases, a 120-second effects-on soak, Continue and stopped
+state verification. Both also passed protocol-14 meter/pulse snapshots and
+Energy queue/cancel/land checks. Rollback to pinned public Compás 1.3 and reinstall
+of the exact English 1.4 package completed; 1.3 also passed a short playback/stop
+check. The unit was handed back stopped in English at 14:20:05 UTC, USB location
+`0x01100000`; all own MIDI helpers closed and the shared lease released.
+
+This unit carries independently recovered m-bootloader 2.3. The retained same-unit
+flash backup's boot header differs from official V15. Compás requires equal boot
+headers before staging that official loader, which writes the boot area. No V15
+write was attempted and the guard was not weakened. The successful Compás 1.3
+roundtrip must not be described as a stock-firmware return.
+
 ## Remaining before release promotion
 
-- Exact-device independent recovery/return access, final-package install and normal boot.
-- Physical USB/clock/transport and native timing controls; CPS7 SAVE, power cycle and recall.
-- Installer/browser verification against the final published package hashes and live URLs.
-- Directory submissions only after verified publication; no final live tag exists yet.
+- Physical panel timing controls and CPS7 SAVE, power cycle and recall were not
+  exercised remotely; the existing emulator checks are separate evidence.
+- Exact official-V15 return remains untested on suitable stock-boot hardware.
+  The current unit's independent bootloader must be preserved.
+- Installer/browser verification against final published hashes and live URLs,
+  bounded deployment and the final release tag remain pending.
+- Directory submissions wait for a verified publication receipt.
 
-The shared unit is leased by another hardware task. It has not been interrupted. Analogue output voltage remains unmeasured; digital timing and output checks do not establish it.
+Analogue output voltage and hardware IRQ counters were not measured in this
+session. Remote playback state and MIDI clock do not establish either.
 
 ## Data portability limit
 
