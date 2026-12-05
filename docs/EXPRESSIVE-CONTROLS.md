@@ -53,8 +53,7 @@ destination music unchanged. Loading a preset discards the unsaved take.
 Portable `.cpshow` version 3 preserves timing and remaps it when the running
 order moves. Older shows remain readable. Text and individual C7R1 rhythm
 exports refuse an expressive take instead of discarding its timing; use Save
-Show. These statements cover tested host/WASM paths and simulated NOR. Physical
-save/power-cycle qualification remains outside this offline review.
+Show.
 
 ## Browser and evidence
 

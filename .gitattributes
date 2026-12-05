@@ -1,0 +1,14 @@
+
+# Internal development receipts remain in Git; omit them from release archives.
+DEVELOPMENT-STATE.md export-ignore
+docs/qualification-1.4/ export-ignore
+docs/QUALIFICATION-*.md export-ignore
+docs/RC*-*.md export-ignore
+docs/PHYSICAL-1.4-*.md export-ignore
+docs/PUBLIC-BASELINE-*.md export-ignore
+docs/RELEASE-GATES-*.md export-ignore
+docs/REVIEW-1.4-HANDOVER.md export-ignore
+docs/STORE-PACKAGE-FIX-*.md export-ignore
+docs/FOUNDATION-APPLICABILITY.md export-ignore
+docs/COMPAS-1.4-EXPRESSIVE-PROPOSAL.md export-ignore
+docs/USB-UPDATER-REVIEW.md export-ignore

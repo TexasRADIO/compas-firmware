@@ -52,10 +52,7 @@ include native expressive timing, Tighten or flams: record those settings
 separately. Browser `.cpshow` v3 exports preserve browser-owned shows, not a
 complete backup of the connected FM-1.
 
-`make test` runs engine, screen, editor, store and converter checks. The native
-qualification receipts used for the release are summarized in
-`docs/QUALIFICATION-1.4.md`. Native emulator timing does not establish an
-analogue output voltage or physical IRQ timing.
+`make test` runs engine, screen, editor, store and converter checks.
 
 The optional browser build is freestanding WebAssembly. Put a compatible
 `clang` and `wasm-ld` on PATH, or set `COMPAS_WASM_CC` and `COMPAS_WASM_LD`
