@@ -48,5 +48,11 @@ for language in ('en', 'es'):
 english = release['application']['byLanguage']['en']
 require(release['application']['bytes'] == english['bytes'], 'canonical app size')
 require(release['application']['freeBytes'] == english['free'], 'canonical free space')
-require(release['promotedCandidate'] is None, 'candidate promotion state')
-print('RC metadata matches both exact packages; candidate remains unpromoted')
+if release.get('releaseStatus') == 'stable':
+    require(release['promotedCandidate'] == release['candidateBuild'], 'promoted candidate')
+    require(release.get('prerelease') is False, 'stable release flag')
+    require(release.get('releaseTag') == f'compas-v{version}', 'stable tag')
+    print('Stable metadata matches both exact promoted packages')
+else:
+    require(release['promotedCandidate'] is None, 'candidate promotion state')
+    print('RC metadata matches both exact packages; candidate remains unpromoted')

@@ -1,16 +1,16 @@
-# Compás 1.4 release candidate
+# Compás 1.4
 
 Compás turns the M-VAVE FM-1 into a bilingual Latin rhythm section: drums,
 bass, hand percussion, a TR-727-inspired percussion instrument and the Hanan
 Kumbia kit. Call an intro, verse, chorus, bridge, break or ending from the
 keyboard and the band changes on the musical boundary.
 
-1.4 RC6 adds reversible timing, Tighten and deliberate flam strokes to the 727,
+1.4 adds reversible timing, Tighten and deliberate flam strokes to the 727,
 a CPS7 journal and versioned `.cpshow` v3 files. SEQ cycles pads, steps and
 timing. The output stage adds up to 12 dB of make-up gain with peak control,
 and the panel gains a dedicated key-light scanner and illuminated button labels.
 
-This is a **release candidate**. Download the English-default or Spanish-default
+Download the English-default or Spanish-default
 package below; both contain the same bilingual instrument.
 
 The existing bank contains 38 source-labelled groove studies, with 6/8
@@ -20,10 +20,10 @@ tempo-synced ECHO, GLUE, MIDI clock, Sideman and two-way Big Beat Editor.
 Both packages contain the same instrument and languages; they differ only in
 the language shown at first boot.
 
-- [Release candidate downloads](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.4-rc6)
+- [Download Compás 1.4](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.4)
 - [English guide](docs/GUIDE-1.4-EN.md)
 - [Guía en español](docs/GUIDE-1.4-ES.md)
-- [Stable 1.3 release](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.3)
+- [Previous 1.3 release](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.3)
 
 Choose the English-default or Spanish-default package. The firmware identity
 is `FM-1_92210004`. Change the screen language at any time: open GLO and

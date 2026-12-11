@@ -1,6 +1,6 @@
 # Reproduce Compás 1.4
 
-This candidate tree contains the complete corresponding firmware source and
+This release tree contains the complete corresponding firmware source and
 the licensed release inputs used to build Compás 1.4:
 
 - `release-inputs/studio`: declared TR-727 recordings;
@@ -21,11 +21,11 @@ COMP_USB=1 COMP_EMU_STORE=1 COMP_RELEASE=1 COMPAS_CPS7=1 COMPAS_LANG_DEFAULT=0 s
 python3 -B tools/board-emu.py build/board store prepare
 ```
 
-Use `COMPAS_LANG_DEFAULT=1` for Spanish. In the exact RC6 build, both
+Use `COMPAS_LANG_DEFAULT=1` for Spanish. In this release, both
 languages are 573,372 bytes. The journal-safe application limit is 576,128
 bytes, leaving 2,756 bytes each. The exact package and app hashes are pinned
 in `RELEASE.json`; run `make release-metadata-check` against the retained RC6
-candidate directory before preparing a release.
+candidate directory to verify the promoted firmware bytes.
 The packaged application starts after the 0x120 entry prefix in the XIP image.
 
 Public packaging uses the already-published Compás 1.3 English package as the

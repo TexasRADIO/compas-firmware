@@ -1,6 +1,6 @@
-# Compás 1.4 RC6 · release candidate
+# Compás 1.4
 
-5 December 2026. English / Español.
+11 December 2026. English / Español.
 
 Compás turns the FM-1 into a Latin rhythm section with 38 sourced groove studies,
 cued song parts, bass, hand percussion, the 727 rack and Hanan Kumbia kit.
@@ -24,7 +24,7 @@ Tighten. **SEL** toggles flam. Physical **VOLUME** controls the overall master.
 
 Both firmware downloads contain English and Spanish; the filename determines
 the first-boot language. Identity: `FM-1_92210004`. Select the `.fwsc` for the
-language you want to see first. Stable Compás 1.3 remains available separately.
+language you want to see first. Compás 1.3 remains available as a previous release.
 
 **Installing firmware clears the unit's saved shows.** The existing USB Editor
 backs up its supported fields, but cannot export or restore native expressive
@@ -32,6 +32,6 @@ takes. Browser `.cpshow` v3 files preserve browser-owned shows; they are not a
 complete backup of a connected unit. Record any native timing edits you need
 before updating.
 
-The complete source and English/Spanish guides accompany this candidate.
+The complete source and English/Spanish guides accompany this release.
 Studio TR-727 recordings: Big Beat Studio. Hanan Cumbia sounds and patterns:
 Oficina de Sonido, CC BY-SA 3.0. See LICENSING.md for full credits.

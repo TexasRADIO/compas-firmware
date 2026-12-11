@@ -5,7 +5,7 @@
   "candidateBuild": "RC6",
   "candidateFolder": "build/compas-1.4-led-candidate",
   "binarySourceCommit": "6727818a7a8ce81e1e500c0430c8081a8560b140",
-  "promotedCandidate": null,
+  "promotedCandidate": "RC6",
   "firmwareIdentity": "FM-1_92210004",
   "sharedEditorIncluded": false,
   "editorBuild": 14,
@@ -64,8 +64,8 @@
   },
   "persistentShows": true,
   "updateClearsShowJournal": true,
-  "releaseStatus": "public-release-candidate",
+  "releaseStatus": "stable",
   "showFormat": "CPS7 / cpshow v3",
-  "releaseTag": "compas-v1.4-rc6",
-  "prerelease": true
+  "releaseTag": "compas-v1.4",
+  "prerelease": false
 }
