@@ -1,14 +1,14 @@
-# Unit test for Compás 1.4.1 RC1
+# Unit test for Compás 1.4.1 RC2
 
-Not yet run. About five minutes, on an FM-1 that holds nothing worth keeping:
+Not yet run. About eight minutes, on an FM-1 that holds nothing worth keeping:
 installing clears its saved shows.
 
 | Package | SHA-256 |
 |---|---|
-| `compas-1.4.1-rc1-en.fwsc` | `d48995bf69bf1511efb30da3c66e8e0b5173e31c54987ffc4d4de89cda6b81a4` |
-| `compas-1.4.1-rc1-es.fwsc` | `0644de86b214fa185450ad28108d410d6ee7ea7c725ae9d7fc578482a418fe64` |
+| `compas-1.4.1-rc2-en.fwsc` | `82b6914c46ff452106500e9a44b1094b9c9d3424128ea4a3dbf0e6f8688da405` |
+| `compas-1.4.1-rc2-es.fwsc` | `8f641b3ca94828c383a8432a36139c217598b6c87e1e4c1a7dba0bb256a9cd48` |
 
-They build from `cf8cc43` as in BUILDING.md, with version `1.4.1-rc1`.
+They build from `9b44aa7` as in BUILDING.md, with version `1.4.1-rc2`.
 
 ## Over USB
 
@@ -32,12 +32,26 @@ They build from `cf8cc43` as in BUILDING.md, with version `1.4.1-rc1`.
 6. Switch off and on again. **Pass:** the slot still holds BEMBÉ 12/8 with the
    new tempo.
 
+7. Press **GLO**, let go, then press **GLO** again and hold it for a second.
+   **Pass:** SAVE UNDONE, and the slot has the tempo from step 2 again.
+8. Switch off and on. **Pass:** the slot still has the tempo from step 2.
+9. Hold **GLO** the same way. **Pass:** SET SAVED, and the new tempo is back.
+
+Over USB, last: install Big Beat 160 with the normal updater, then install this
+package again from Big Beat. **Pass:** both installs finish without the
+recovery keys.
+
 If any step fails, note the slot, the message and the step, and leave the unit
 as it is.
 
 ## Already checked in the emulator
 
-- Both packages, on both FM-1 flash chips, with CHILENA 6/8 and BEMBÉ 12/8:
+- Both packages, on both FM-1 flash chips, with BEMBÉ 12/8:
   save, power-on and a second save pass. The released 1.4 English package fails
   the same run.
+- Undo, power-on, redo, a save after an undo, and undo of the first save, on
+  both packages and both flash chips (`tools/board-undo-emu.py`).
+- The update code accepts the Big Beat 160, BB1 2.4, BB-BOB R51 and Telegram 101
+  FM-1 packages, and refuses the two SMK-37 packages tried; Big Beat's accepts
+  both of these (`tests/board-ota.c`, on the computer).
 - Both packages boot, play, stop, save and recall, and pass the package guards.

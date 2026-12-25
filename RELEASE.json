@@ -2,9 +2,9 @@
   "schema": "compas-release/v1",
   "product": "Compás",
   "version": "1.4.1",
-  "candidateBuild": "RC1",
+  "candidateBuild": "RC2",
   "candidateFolder": "build/compas-1.4.1-candidate",
-  "binarySourceCommit": "cf8cc43abfc8554671d1968ac0ae0381fc623f53",
+  "binarySourceCommit": "9b44aa7af296602386cc63df66c6ecc1dbf55088",
   "promotedCandidate": null,
   "firmwareIdentity": "FM-1_92210004",
   "sharedEditorIncluded": false,
@@ -20,21 +20,21 @@
       "file": "compas-1.4.1-en.fwsc",
       "defaultLanguage": "en",
       "bytes": 610086,
-      "sha256": "d48995bf69bf1511efb30da3c66e8e0b5173e31c54987ffc4d4de89cda6b81a4",
-      "applicationSHA256": "7b5a185c7529172fa7268ad5fcc24338de0ca5206dd704d897a07df3a77d10f1"
+      "sha256": "82b6914c46ff452106500e9a44b1094b9c9d3424128ea4a3dbf0e6f8688da405",
+      "applicationSHA256": "1f1866e93a42b5f3613dfb56142b6d95f7367c7df743fc4aa613c8b45db55b35"
     },
     "es": {
       "file": "compas-1.4.1-es.fwsc",
       "defaultLanguage": "es",
       "bytes": 610086,
-      "sha256": "0644de86b214fa185450ad28108d410d6ee7ea7c725ae9d7fc578482a418fe64",
-      "applicationSHA256": "401b2c99329e8e1c6d2af8f24dc5aa8fce829e7b1dd758f480d31399d2faa9d7"
+      "sha256": "8f641b3ca94828c383a8432a36139c217598b6c87e1e4c1a7dba0bb256a9cd48",
+      "applicationSHA256": "c46c26d82c8c2b387d41ec2d3b15ed7e3a7b8da71578a87c27710225251967e1"
     }
   },
   "application": {
-    "bytes": 573428,
+    "bytes": 574388,
     "journalSafeLimitBytes": 576128,
-    "freeBytes": 2700,
+    "freeBytes": 1740,
     "writeRange": [
       "0x4000",
       "0x93000"
@@ -45,16 +45,16 @@
     ],
     "byLanguage": {
       "en": {
-        "bytes": 573428,
+        "bytes": 574388,
         "slot": 576128,
-        "free": 2700,
-        "sha256": "7b5a185c7529172fa7268ad5fcc24338de0ca5206dd704d897a07df3a77d10f1"
+        "free": 1740,
+        "sha256": "1f1866e93a42b5f3613dfb56142b6d95f7367c7df743fc4aa613c8b45db55b35"
       },
       "es": {
-        "bytes": 573428,
+        "bytes": 574384,
         "slot": 576128,
-        "free": 2700,
-        "sha256": "401b2c99329e8e1c6d2af8f24dc5aa8fce829e7b1dd758f480d31399d2faa9d7"
+        "free": 1744,
+        "sha256": "c46c26d82c8c2b387d41ec2d3b15ed7e3a7b8da71578a87c27710225251967e1"
       }
     }
   },
@@ -66,6 +66,6 @@
   "updateClearsShowJournal": true,
   "releaseStatus": "private-candidate",
   "showFormat": "CPS7 / cpshow v3",
-  "releaseTag": "compas-v1.4.1-rc1",
+  "releaseTag": "compas-v1.4.1-rc2",
   "prerelease": true
 }
