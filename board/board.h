@@ -50,7 +50,7 @@ static inline unsigned board_part_energy(unsigned part,unsigned fallback)
     if(part==PART_CHORUS) return 1;
     return part==PART_BREAK || part==PART_END ? 2u : 0u;
 }
-enum { BOARD_FAULT=8, BOARD_QUEUE_FULL, BOARD_EMPTY, BOARD_SESSION, BOARD_SAVED };
+enum { BOARD_FAULT=8, BOARD_QUEUE_FULL, BOARD_EMPTY, BOARD_SESSION, BOARD_SAVED, BOARD_UNDONE };
 enum { BOARD_BASS_LINE_ROLE=CP_ROLES };
 enum { BOARD_HALF_IRQ=128, BOARD_TICKS_PER_FRAME=544 };
 typedef struct { uint8_t command, a, b; } BoardCommand;
@@ -185,7 +185,7 @@ void board_unlock(uint32_t previous);
 int board_note727(unsigned study, unsigned role, unsigned event, unsigned velocity);
 int32_t board_sample727(unsigned role);
 void board_clear727(unsigned role);
-#ifdef COMPAS_USB
+#if defined(COMPAS_USB) || defined(COMPAS_EMU_STORE)
 int board_ota_idle(void);
 #endif
 int board_playing727(unsigned role);
@@ -221,6 +221,7 @@ unsigned board_store_snapshot(uint8_t *bytes);
 unsigned board_store_pending(void);
 unsigned board_store_pull(uint8_t *bytes);
 void board_store_result(unsigned code);
+void board_store_reopen(unsigned slot, unsigned level);
 unsigned piano_id_valid(unsigned id, unsigned guide);
 #endif
 #endif

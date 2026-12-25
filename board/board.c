@@ -300,7 +300,7 @@ unsigned board_submit(BoardCommand cmd)
     return response;
 }
 
-#ifdef COMPAS_USB
+#if defined(COMPAS_USB) || defined(COMPAS_EMU_STORE)
 int board_ota_idle(void)
 {
     uint32_t irq=board_lock();
@@ -923,6 +923,16 @@ unsigned board_store_pull(uint8_t *bytes)
 }
 
 void board_store_result(unsigned code) { if(code) result=(uint8_t)code; }
+
+/* After an undo the board is as at power-on: put the volume back and open the
+ * song that was open, or the first one the show has. */
+void board_store_reopen(unsigned slot, unsigned level)
+{
+    master=(uint8_t)level;master_gain=level*256u/100u;
+    if(!song_at(slot)) for(slot=0;slot+1u<SET_SLOTS && !song_at(slot);) ++slot;
+    (void)recall_song(slot);
+    publish_view(1);
+}
 #endif
 
 static unsigned apply(BoardCommand cmd)

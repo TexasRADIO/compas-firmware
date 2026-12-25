@@ -58,24 +58,103 @@ static unsigned record_size(const Record *record)
 static unsigned legacy_record(const Record *record)
 { return record->magic==SONG_V1_MAGIC || record->magic==SHOW_V1_MAGIC || record->magic==KIT_V1_MAGIC; }
 
+/* What the last scan or commit left in each sector; size 0 is no usable copy. */
+static Record records[2];
+static unsigned sizes[2],newest;
+
+/* Undo never erases. Each undo or redo programs one more word behind the
+ * newest copy's header, so a power cut leaves either the old or the new
+ * choice, and an odd count means the show before that copy is the open one. */
+enum { MARKS_OFFSET=16, MARKS=32, READ_TRIES=3 };
+
+/* A read can fail once while the flash settles. Only a fault that repeats
+ * may keep a saved show closed. */
+static int read_again(uint32_t off,void *dest,unsigned size)
+{
+    int failed=1;
+    for(unsigned i=0;i<READ_TRIES && failed;++i) failed=store_read(off,dest,size);
+    return failed;
+}
+
+static unsigned payload_ok(unsigned copy)
+{
+    for(unsigned i=0;i<READ_TRIES;++i)
+        if(!store_read(address(copy)+STORE_PAGE,payload,sizes[copy]) &&
+           checksum(records[copy].generation,sizes[copy])==records[copy].crc) return 1;
+    return 0;
+}
+
+static unsigned marks(unsigned copy)
+{
+    uint32_t words[MARKS];
+    unsigned count=0;
+    if(read_again(address(copy)+MARKS_OFFSET,words,sizeof words)) return 0;
+    while(count<MARKS && words[count]!=UINT32_MAX) ++count;
+    return count;
+}
+
+/* The factory show came before the first save. */
+static unsigned factory_before(unsigned copy)
+{ return !sizes[copy^1u] && records[copy].generation==1; }
+
+/* Load one checked copy into the board. */
+static unsigned adopt(unsigned copy)
+{
+    const Record *record=&records[copy];
+    unsigned size=sizes[copy];
+    if(!size || !payload_ok(copy)) return 0;
+    unsigned legacy=legacy_record(record),set_bytes=legacy?BOARD_SET_V1_BYTES:BOARD_SET_BYTES;
+    board_init();
+#ifdef COMPAS_CPS7
+    uint8_t timing[CPS7_TIMING_BYTES];
+    unsigned expressive=record->magic==EXPRESSIVE_MAGIC;
+    if(expressive) {
+        for(unsigned i=0;i<CPS7_TIMING_BYTES;++i)timing[i]=payload[CPS7_BASE_BYTES+i];
+        if(!cps7_timing_valid(timing) || !cps7_unpack_base(payload))return 0;
+    }
+#endif
+    if(legacy ? !board_store_load_v1(payload) : !board_store_load(payload)) return 0;
+    if(size>=set_bytes+BOARD_RHYTHM_SLOTS_BYTES &&
+       board_rhythm_slots_load(payload+set_bytes,BOARD_RHYTHM_SLOTS_BYTES)) return 0;
+#ifdef COMPAS_CPS7
+    if(expressive && board_expression_load(timing))return 0;
+#ifdef COMPAS_HANAN
+    if(expressive && (!board_kumbia_restore(payload+STORE_SHOW_BYTES) ||
+       !board_kumbia_level_set(payload[STORE_SHOW_BYTES+KUMBIA_SETTINGS])))return 0;
+#endif
+#endif
+#ifdef COMPAS_HANAN
+    if((record->magic==KIT_MAGIC || record->magic==KIT_V2_MAGIC) &&
+       !board_kumbia_restore(payload+STORE_SHOW_BYTES)) return 0;
+    if(record->magic==KIT_MAGIC && !board_kumbia_level_set(payload[STORE_SHOW_BYTES+KUMBIA_SETTINGS])) return 0;
+    if(record->magic==KIT_V1_MAGIC && !board_kumbia_restore(payload+STORE_SHOW_V1_BYTES)) return 0;
+#endif
+    current=copy;generation=record->generation;
+    return 1;
+}
+
+static void open_factory(void)
+{
+    board_init();
+    current=NO_COPY;generation=0;
+}
+
 void store_boot(void)
 {
     /* Boot-only: no audio IRQ or user commands exist yet. A failed candidate
      * may have loaded its songs before its attachments fail validation, so
      * reset the owner before each attempt and after both candidates fail. */
-    Record records[2]={{0,0,0},{0,0,0}};
-    unsigned sizes[2],first=0;
-    current=NO_COPY;generation=0;protected_copies=0;
+    unsigned first=0;
+    protected_copies=0;
     for(unsigned i=0;i<2;++i) {
-        sizes[i]=0;
-        if(store_read(address(i),&records[i],sizeof records[i])) {
+        sizes[i]=0;records[i]=(Record){0,0,0};
+        if(read_again(address(i),&records[i],sizeof records[i])) {
             protected_copies|=1u<<i;continue;
         }
         sizes[i]=record_size(&records[i]);
         if(!sizes[i]) {
             if(records[i].magic!=UINT32_MAX)protected_copies|=1u<<i;
-        } else if(store_read(address(i)+STORE_PAGE,payload,sizes[i]) ||
-                  checksum(records[i].generation,sizes[i])!=records[i].crc) {
+        } else if(!payload_ok(i)) {
             protected_copies|=1u<<i;sizes[i]=0;
         }
     }
@@ -83,46 +162,49 @@ void store_boot(void)
         uint32_t advance=records[1].generation-records[0].generation;
         if(!sizes[0] || (advance && advance<0x80000000u)) first=1;
     }
+    newest=first;
+    if(sizes[newest] && !protected_copies && (marks(newest)&1u)) {
+        if(factory_before(newest)) { open_factory();return; }
+        if(sizes[newest^1u]) first^=1u;
+    }
     for(unsigned attempt=0;attempt<2;++attempt) {
-        unsigned copy=first^attempt,size=sizes[copy];
-        const Record *record=&records[copy];
-        if(!size)continue;
+        unsigned copy=first^attempt;
+        if(!sizes[copy])continue;
         /* A candidate stays protected until all of its owners accept it,
          * including semantic validation behind a valid outer checksum. */
         protected_copies|=1u<<copy;
-        if(store_read(address(copy)+STORE_PAGE,payload,size) ||
-           checksum(record->generation,size)!=record->crc) continue;
-        unsigned legacy=legacy_record(record),set_bytes=legacy?BOARD_SET_V1_BYTES:BOARD_SET_BYTES;
-        board_init();
-#ifdef COMPAS_CPS7
-        uint8_t timing[CPS7_TIMING_BYTES];
-        unsigned expressive=record->magic==EXPRESSIVE_MAGIC;
-        if(expressive) {
-            for(unsigned i=0;i<CPS7_TIMING_BYTES;++i)timing[i]=payload[CPS7_BASE_BYTES+i];
-            if(!cps7_timing_valid(timing) || !cps7_unpack_base(payload))continue;
-        }
-#endif
-        if(legacy ? !board_store_load_v1(payload) : !board_store_load(payload)) continue;
-        if(size>=set_bytes+BOARD_RHYTHM_SLOTS_BYTES &&
-           board_rhythm_slots_load(payload+set_bytes,BOARD_RHYTHM_SLOTS_BYTES)) continue;
-#ifdef COMPAS_CPS7
-        if(expressive && board_expression_load(timing))continue;
-#ifdef COMPAS_HANAN
-        if(expressive && (!board_kumbia_restore(payload+STORE_SHOW_BYTES) ||
-           !board_kumbia_level_set(payload[STORE_SHOW_BYTES+KUMBIA_SETTINGS])))continue;
-#endif
-#endif
-#ifdef COMPAS_HANAN
-        if((record->magic==KIT_MAGIC || record->magic==KIT_V2_MAGIC) &&
-           !board_kumbia_restore(payload+STORE_SHOW_BYTES)) continue;
-        if(record->magic==KIT_MAGIC && !board_kumbia_level_set(payload[STORE_SHOW_BYTES+KUMBIA_SETTINGS])) continue;
-        if(record->magic==KIT_V1_MAGIC && !board_kumbia_restore(payload+STORE_SHOW_V1_BYTES)) continue;
-#endif
+        if(!adopt(copy))continue;
         protected_copies&=~(1u<<copy);
-        current=copy;generation=record->generation;
         return;
     }
-    board_init();
+    open_factory();
+}
+
+/* One more mark on the newest copy; what the flash now holds decides. */
+static unsigned mark(void)
+{
+    const unsigned count=marks(newest);
+    const uint32_t zero=0;
+    if(count>=MARKS) return 0;
+    (void)store_program(address(newest)+MARKS_OFFSET+4u*count,&zero,sizeof zero);
+    return marks(newest)==count+1u;
+}
+
+unsigned store_undo(void)
+{
+    if(protected_copies || !sizes[newest]) return CP_RANGE;
+    const unsigned from=current,redo=current!=newest,target=redo?newest:newest^1u;
+    const unsigned factory=!redo && factory_before(newest);
+    /* Check first, then mark, then load: a refusal changes nothing. */
+    if(!factory && (!sizes[target] || !payload_ok(target))) return CP_RANGE;
+    if(!mark()) return CP_RANGE;
+    if(factory) open_factory();
+    else if(!adopt(target)) {
+        (void)mark();
+        if(from==NO_COPY || !adopt(from)) open_factory();
+        return CP_RANGE;
+    }
+    return redo ? BOARD_SAVED : BOARD_UNDONE;
 }
 
 unsigned store_commit(void)
@@ -148,6 +230,7 @@ unsigned store_commit(void)
     unsigned copy=current==0 ? 1u : 0u;
     unsigned base=address(copy);
     Record record={WRITE_MAGIC,generation+1u,checksum(generation+1u,WRITE_BYTES)};
+    sizes[copy]=0;
     if(store_erase(base)) return BOARD_SESSION;
     for(unsigned off=0;off<sizeof payload;off+=STORE_PAGE) {
         unsigned size=sizeof payload-off;
@@ -159,6 +242,7 @@ unsigned store_commit(void)
     Record check;
     if(store_read(base,&check,sizeof check) || check.magic!=record.magic ||
        check.generation!=record.generation || check.crc!=record.crc) return BOARD_SESSION;
-    current=copy;generation=record.generation;
+    records[copy]=record;sizes[copy]=WRITE_BYTES;
+    current=newest=copy;generation=record.generation;
     return BOARD_SAVED;
 }
