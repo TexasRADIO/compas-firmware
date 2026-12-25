@@ -1,5 +1,9 @@
 # Reproduce Compás 1.4
 
+Use the `compas-v1.4` tag to reproduce the published packages. Later source
+packs the 727 recordings tighter and builds a smaller application; see
+[docs/SPACE-727-PACKING-20261225.md](docs/SPACE-727-PACKING-20261225.md).
+
 This release tree contains the complete corresponding firmware source and
 the licensed release inputs used to build Compás 1.4:
 

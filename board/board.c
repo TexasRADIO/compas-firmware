@@ -4,13 +4,13 @@
 typedef struct { uint32_t offset, frames; } Clip;
 #include "727.inc"
 extern const uint8_t compas_packed727[];
+enum { PACK727_GROUP=32 };
 typedef struct {
     const uint8_t *next;
-    uint32_t remaining;
-    int16_t sample;
-    uint8_t gain;
-    uint8_t sound;
-    uint8_t repeats;
+    uint32_t remaining, cache;
+    int32_t sample, delta;
+    uint8_t gain, sound, at, have;
+    int16_t group[PACK727_GROUP];
 } Player;
 
 int32_t board_dma[2][BOARD_WORDS] __attribute__((aligned(4)));
@@ -157,11 +157,13 @@ static void begin(Player *player, unsigned sound, unsigned gain)
 {
     choke(sound);
     player->next = compas_packed727 + clips[sound].offset;
-    player->sample = 0;
+    player->sample = player->delta = 0;
+    player->cache = 0;
     player->remaining = clips[sound].frames;
     player->gain = (uint8_t)gain;
     player->sound = (uint8_t)sound;
-    player->repeats = 0;
+    player->have = 0;
+    player->at = PACK727_GROUP;
 }
 
 int board_note727(unsigned study, unsigned role, unsigned event, unsigned velocity)
@@ -175,28 +177,58 @@ int board_note727(unsigned study, unsigned role, unsigned event, unsigned veloci
     return 1;
 }
 
-/* Clips start at zero. Token zero repeats the previous sample for
- * the next byte's frame count. High-bit tokens carry absolute values. */
-static inline int32_t next727(Player *player)
+/* Lossless 727 stream, written by tools/pack727.py, which describes it. Bits
+ * wait left-aligned in the cache. A refill leaves at least 16, enough for any
+ * ordinary code, so only the rare 16-bit error needs a second one. */
+static __attribute__((noinline)) void fill727(Player *player)
 {
-    int32_t sample=player->sample;
-    if(player->repeats) --player->repeats;
-    else {
-        unsigned code=*player->next++;
-        if(code>=128u) sample=(int32_t)((code-128u)*256u+*player->next++)-16384;
-        else if(code) sample+=(int32_t)code-64;
-        else player->repeats=(uint8_t)(*player->next++-1u);
-        player->sample=(int16_t)sample;
+    const uint8_t *next=player->next;
+    uint32_t cache=player->cache;
+    int32_t sample=player->sample,delta=player->delta;
+    unsigned have=player->have;
+#define REFILL727() do { if(have<16u) { \
+        cache|=((uint32_t)next[0]<<8|next[1])<<(16u-have);next+=2;have+=16u; } } while(0)
+    REFILL727();
+    int32_t slope=-(int32_t)(cache>>31);
+    unsigned k=cache>>27&15u,limit=16u-k;
+    cache<<=5;have-=5u;
+    for(int16_t *out=player->group,*end=out+PACK727_GROUP;out!=end;++out) {
+        REFILL727();
+        unsigned zeros=(unsigned)__builtin_clz(cache|1u);
+        uint32_t code;
+        if(zeros<limit) {
+            cache<<=zeros;cache<<=1;
+            code=zeros<<k|cache>>1>>(31u-k);
+            cache<<=k;have-=zeros+1u+k;
+        } else {
+            cache<<=limit;have-=limit;
+            REFILL727();
+            code=cache>>16;cache<<=16;have-=16u;
+        }
+        delta=(delta&slope)+(int32_t)(code>>1^(0u-(code&1u)));
+        sample+=delta;
+        *out=(int16_t)sample;
     }
+#undef REFILL727
+    player->next=next;player->cache=cache;player->have=(uint8_t)have;
+    player->sample=sample;player->delta=delta;
+}
+/* One sample at the hit's gain, divided by 1<<shift and rounded toward zero as
+ * C division does. This runs for every voice on every frame: keep it inline and
+ * the group decoder out of line, or each sample pays for saving its registers. */
+static inline __attribute__((always_inline)) int32_t next727(Player *player,unsigned shift)
+{
+    if(player->at==PACK727_GROUP) { fill727(player);player->at=0; }
     --player->remaining;
-    return sample;
+    int32_t value=player->group[player->at++]*player->gain;
+    return (value+(value>>31&(int32_t)((1u<<shift)-1u)))>>shift;
 }
 
 int32_t board_sample727(unsigned role)
 {
     Player *player = &sequence[role];
     if (!player->remaining) return 0;
-    return next727(player) * player->gain / 128;
+    return next727(player,7);
 }
 void board_clear727(unsigned role) { sequence[role].remaining = 0; }
 int board_playing727(unsigned role) { return sequence[role].remaining != 0; }
@@ -735,7 +767,7 @@ int32_t board_rack_sample(void)
     for(unsigned r=0;r<RACK_VOICES;++r) {
         Player *voice=&rack[r];
         if(voice->remaining)
-            sum+=next727(voice) * voice->gain / 512;
+            sum+=next727(voice,9);
     }
     return sum;
 }
