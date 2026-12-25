@@ -639,8 +639,8 @@ function renderConductor(bytes) {
 }
 function renderTiming(take,state) {
   latestTake=take;latestTakeState=state;
-  const steps=(state>>>8)&255,supported=(steps===16 || steps===32) && !(state&(1<<25));
-  $('take-step').max=steps===16?16:32;
+  const steps=(state>>>8)&255,supported=!(state&(1<<25));
+  $('take-step').max=steps;
   if(+$('take-step').value>+$('take-step').max)$('take-step').value=$('take-step').max;
   $('take-lane').value=String(state&255);
   const step=Math.max(0,Math.min(31,+$('take-step').value-1)),key=(state&255)*32+step;
@@ -656,7 +656,7 @@ function renderTiming(take,state) {
   $('take-tighten-value').value=take[2]+'%';$('take-flam').checked=flam;
   $('take-record').setAttribute('aria-pressed',Boolean(state&(1<<24)));
   const error=(state>>>16)&255;
-  $('take-status').textContent=!supported?reviewText('727 timing edits use 16/32-step grooves. Compound-meter arrangements keep their existing role editor.','Los ajustes del 727 usan patrones de 16/32 pasos. Los arreglos de compás compuesto conservan su editor por instrumentos.'):
+  $('take-status').textContent=!supported?reviewText('Piano songs have no 727 steps. Choose a groove to edit timing.','Los temas de piano no tienen pasos del 727. Elige un ritmo para ajustar el tiempo.'):
     error===13?reviewText('Timing capacity reached. Remove an edit or save over a different slot. Existing music is kept.','No caben más ajustes. Borra uno o guarda en otra posición. La música existente se conserva.'):
     error===4?reviewText('Add a hit on this step before changing its timing.','Pon un golpe en este paso antes de ajustar su tiempo.'):
     reviewText(`${take[1]} edited ${take[1]===1?'hit':'hits'} in this take. SAVE to a song slot, then Save show to export.`,`${take[1]} ${take[1]===1?'golpe editado':'golpes editados'} en esta toma. Pulsa SAVE para guardar en una posición y Save show para exportar.`);

@@ -111,13 +111,11 @@ static unsigned editor_step(BoardView v,unsigned step)
 {
     return step<32u ? (v.steps>>step)&1u : (v.steps_high>>(step-32u))&1u;
 }
-/* The 727's saved percussion format is intentionally a historic 16/32-step
- * grid.  Compound grooves can use the role editor, but cannot be silently
- * coerced into that different metre here. */
-unsigned panel_rack_edit_supported(unsigned study)
-{
-    return !study_compound(study) && study_steps(study)<=32u;
-}
+/* 6/8 and 12/8 put twelve grid steps on a page: one bar, as 4/4 does with
+ * sixteen. The last four keys of the row are then dark. */
+unsigned panel_rack_steps(unsigned study) { return board_rack_steps(study_steps(study)); }
+unsigned panel_rack_width(unsigned study) { return study_compound(study)?12u:16u; }
+unsigned panel_rack_position(unsigned study,unsigned position) { return position/board_rack_unit(study_steps(study)); }
 
 static unsigned band_page(const Panel *panel)
 {
@@ -157,12 +155,13 @@ PanelKeys panel_keys(const Panel *panel, BoardView v)
     } else if(panel->page==PANEL_RACK) {
         map.pads=0xffffu;
         if(panel->rack_edit) {
-            if(!panel_rack_edit_supported(v.study)) return (PanelKeys){.parts=0};
-            unsigned offset=study_steps(v.study)<=16u?0:panel->bar;
-            map.enabled=(v.rack_steps>>offset)&0xffffu;
-            map.queued=(v.rack_accents>>offset)&0xffffu;
-            if(v.playing && v.position>=offset && v.position<offset+16u)
-                map.active=1u<<(v.position-offset);
+            unsigned offset=panel_rack_steps(v.study)<=16u?0:panel->bar;
+            unsigned width=panel_rack_width(v.study),position=panel_rack_position(v.study,v.position);
+            map.pads=(1u<<width)-1u;
+            map.enabled=(v.rack_steps>>offset)&map.pads;
+            map.queued=(v.rack_accents>>offset)&map.pads;
+            if(v.playing && position>=offset && position<offset+width)
+                map.active=1u<<(position-offset);
             if(v.piano) map=(PanelKeys){.parts=0};
         } else {
             map.active=1u<<panel->rack_sound;
@@ -385,17 +384,12 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
     if(panel->page==PANEL_RACK && previous_page!=PANEL_RACK && v.rack_sequence)
         panel->rack_sound=v.rack_sequence_sound;
     if(panel->page==PANEL_RACK && (buttons&(1u<<SECTION))) {
-        if(!panel->rack_edit && !panel_rack_edit_supported(v.study)) {
-            /* Keep the fixed 727 editor out of a 6/8 or 12/8 session. */
-            panel->rack_edit=0;
-        } else {
 #ifdef COMPAS_CPS7
-            panel->rack_edit=(panel->rack_edit+1u)%3u;
-            panel->timing_step=0;
+        panel->rack_edit=(panel->rack_edit+1u)%3u;
+        panel->timing_step=0;
 #else
-            panel->rack_edit=!panel->rack_edit;
+        panel->rack_edit=!panel->rack_edit;
 #endif
-        }
         if(panel->rack_edit && board_recording(v)) send(panel,BOARD_REC,0,0);
         panel->bar=0;
         send(panel,BOARD_SEQ_SELECT,panel->rack_sound,0);
@@ -424,14 +418,15 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
             unsigned index=v.piano?0:adjust(from,enc[6],0,BOARD_GROOVE_PRESETS-1);
             panel->rack_edit=0;panel->bar=0;
             send(panel,BOARD_GROOVE_CUE,index,0);
-        } else if(panel->page==PANEL_RACK && panel_rack_edit_supported(v.study)) {
+        } else if(panel->page==PANEL_RACK && !study_compound(v.study)) {
             unsigned from=v.next_rhythm<BOARD_RHYTHM_PATTERNS?v.next_rhythm:v.rhythm;
             unsigned index=from<BOARD_RHYTHM_PATTERNS?adjust(from,enc[6],0,BOARD_RHYTHM_PATTERNS-1):0;
             panel->rack_edit=1;panel->bar=0;
             panel->rack_sound=(uint8_t)board_rhythm_sound(index);
             send(panel,BOARD_SEQ_SELECT,panel->rack_sound,0);
             send(panel,BOARD_RHYTHM_CUE,index,0);
-        } else browse_song(panel,v,enc[6]);
+        } else if(panel->page!=PANEL_RACK) browse_song(panel,v,enc[6]);
+        /* The bank's rhythms are 4/4 grids, so PRESETS rests in 6/8 and 12/8. */
     }
     if(panel->page==PANEL_SET) {
         int32_t slot_delta=enc[6]?0:enc[0];
@@ -543,25 +538,20 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
         return;
     }
     if(panel->page==PANEL_RACK && panel->rack_edit) {
-        if(!panel_rack_edit_supported(v.study)) {
-            panel->rack_edit=0;
-            panel->held=keys;
-            return;
-        }
+        const unsigned steps=panel_rack_steps(v.study),width=panel_rack_width(v.study);
         if(enc[2]) {
             panel->rack_sound=(uint8_t)adjust(panel->rack_sound,enc[2],0,RACK_SOUNDS-1);
             send(panel,BOARD_SEQ_SELECT,panel->rack_sound,0);
         }
 #ifdef COMPAS_CPS7
         if(panel->rack_edit==2) {
-            if(enc[3]) panel->timing_step=(uint8_t)adjust(panel->timing_step,enc[3],0,study_steps(v.study)-1u);
-            if(buttons&(1u<<OCT_DOWN)) panel->timing_step&=15u;
-            if(buttons&(1u<<OCT_UP)) panel->timing_step=(panel->timing_step&15u)|(study_steps(v.study)>16u?16u:0u);
-            panel->bar=panel->timing_step&16u;
+            if(enc[3]) panel->timing_step=(uint8_t)adjust(panel->timing_step,enc[3],0,steps-1u);
+            if(buttons&(1u<<OCT_DOWN)) panel->timing_step%=width;
+            if(buttons&(1u<<OCT_UP)) panel->timing_step=(uint8_t)(panel->timing_step%width+(steps>width?width:0u));
+            panel->bar=(uint8_t)(panel->timing_step/width*width);
             uint32_t pressed=keys&~panel->held;
             panel->held=keys;
-            for(unsigned i=0;i<16;++i) if(pressed&(1u<<i)) panel->timing_step=panel->bar+i;
-            panel->bar=panel->timing_step&16u;
+            for(unsigned i=0;i<width;++i) if(pressed&(1u<<i)) panel->timing_step=(uint8_t)(panel->bar+i);
             BoardTimingView timing=board_timing_view(panel->rack_sound,panel->timing_step);
             if(enc[4]) send(panel,BOARD_HIT_OFFSET,panel->timing_step,adjust(timing.offset,enc[4],0,96));
             if(enc[5]) send(panel,BOARD_TIGHTEN,adjust(timing.tighten,enc[5],0,100),0);
@@ -576,10 +566,10 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
         if(enc[1] && !v.piano) send(panel,CP_SECTION,next_energy(v,enc[1]),0);
         if(buttons&(1u<<ACCENT)) send(panel,BOARD_ACCENT,!v.accent,0);
         if(buttons&(1u<<OCT_DOWN)) panel->bar=0;
-        if(buttons&(1u<<OCT_UP)) panel->bar=study_steps(v.study)>16u?16:0;
+        if(buttons&(1u<<OCT_UP)) panel->bar=(uint8_t)(steps>width?width:0u);
         uint32_t pressed=keys&~panel->held;
         panel->held=keys;
-        for(unsigned i=0;i<16;++i) if(pressed&(1u<<i))
+        for(unsigned i=0;i<width;++i) if(pressed&(1u<<i))
             send(panel,BOARD_SEQ_STEP,panel->rack_sound,panel->bar+i);
         return;
     }
@@ -831,9 +821,8 @@ void panel_face(const Panel *panel, BoardView v, char lines[FACE_LINES][FACE_COL
         number(lines[6],13,v.bpm); label(lines[6],17,"BPM");
     } else if (panel->page==PANEL_RACK && panel->rack_edit) {
         label(lines[3],0,sounds[panel->rack_sound]);
-        if(!panel_rack_edit_supported(v.study)) label(lines[4],0,"727 4/4 ONLY");
-        else if(v.piano) label(lines[4],0,"CHOOSE A GROOVE");
-        else for(unsigned i=0;i<16;++i) lines[4][i]=(v.rack_steps&(1u<<(panel->bar+i)))?'#':'-';
+        if(v.piano) label(lines[4],0,"CHOOSE A GROOVE");
+        else for(unsigned i=0;i<panel_rack_width(v.study);++i) lines[4][i]=(v.rack_steps&(1u<<(panel->bar+i)))?'#':'-';
         label(lines[5],0,v.rack_sequence==2?"FX DRUMS ONLY":v.rack_sequence?"FX LAYER ON":"FX LAYER OFF");
         label(lines[6],0,"SEQ PADS / SESSION");
     } else if (panel->page==PANEL_RACK) {
@@ -842,7 +831,7 @@ void panel_face(const Panel *panel, BoardView v, char lines[FACE_LINES][FACE_COL
         label(lines[4],0,"1"); label(lines[4],2,sounds[panel->rack_sound]);
         label(lines[5],0,"4 LEVEL"); number(lines[5],8,v.rack_level);
         label(lines[5],13,v.accent?"ACC ON":"ACC OFF");
-        label(lines[6],0,!panel_rack_edit_supported(v.study)?"727 4/4 ONLY":v.piano?"SEQ 16-STEP EDITOR":v.rack_sequence==2?"FX DRUM LOOP":v.rack_sequence?"FX LAYER ON":"FX LAYER OFF");
+        label(lines[6],0,v.piano?"SEQ 16-STEP EDITOR":v.rack_sequence==2?"FX DRUM LOOP":v.rack_sequence?"FX LAYER ON":"FX LAYER OFF");
     } else {
         label(lines[3],0,names[v.study][panel->role]);
         label(lines[3],12,"LVL");
