@@ -704,7 +704,7 @@ static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,Boa
         if(p->rack_edit==2) {
             labels[1]="STEP";labels[2]="OFFSET";labels[3]="TIGHT";
             val[1]=p->timing_step+1u;val[2]=drawing_timing.offset;val[3]=drawing_timing.tighten;
-            max[1]=32;max[2]=96;max[3]=100;
+            max[1]=panel_rack_width(v.study)==12u?24:32;max[2]=96;max[3]=100;
         }
 #endif
     } else if(page==PANEL_MIX || page==PANEL_EDIT) {
@@ -873,19 +873,18 @@ static void percussion_face(BoardView v,unsigned phases,unsigned entering,unsign
 
 static unsigned rack_bar(const Panel *p,BoardView v)
 {
-    if(!panel_rack_edit_supported(v.study)) return 0;
-    return panel_beats(v.study)==4?0:p->bar;
+    return panel_rack_steps(v.study)<=16u?0:p->bar;
+}
+
+/* Two rows of eight steps, or two rows of six in 6/8 and 12/8. */
+static Rect rack_cell(unsigned i,unsigned study)
+{
+    unsigned twelve=panel_rack_width(study)==12u,across=twelve?6u:8u,pitch=twelve?39u:29u;
+    return (Rect){(uint8_t)(4u+i%across*pitch),(uint8_t)(88u+i/across*36u),(uint8_t)(pitch-2u),29};
 }
 
 static void rack_editor(const Panel *p,BoardView v)
 {
-    if(!panel_rack_edit_supported(v.study)) {
-        print(12,77,216,"727 4/4 STEP GRID",2,GOLD,INK,PINK);
-        print(12,108,216,"COMPOUND: ROLE STEP",1,CREAM,INK,0);
-        print(12,126,216,"USE EDIT FOR 6/8",1,CYAN,INK,0);
-        print(12,144,216,"OR 12/8 PATTERNS",1,CYAN,INK,0);
-        return;
-    }
 #ifdef COMPAS_CPS7
     if(p->rack_edit==2) print(5,29,230,"727 TIMING",2,GOLD,INK,PINK);
     else
@@ -905,39 +904,43 @@ static void rack_editor(const Panel *p,BoardView v)
         print(12,110,216,"PRESETS / THEN SEQ",1,CREAM,INK,0);
         return;
     }
-    unsigned bar=rack_bar(p,v);
-    print(5,72,108,bar?"STEPS 17-32":"STEPS 01-16",1,CYAN,INK,0);
+    unsigned bar=rack_bar(p,v),width=panel_rack_width(v.study),position=panel_rack_position(v.study,v.position);
+    print(5,72,108,width==12u?(bar?"STEPS 13-24":"STEPS 01-12"):bar?"STEPS 17-32":"STEPS 01-16",1,CYAN,INK,0);
     print(135,72,96,v.rack_sequence==2?"FX DRUM ONLY":v.rack_sequence?"FX LAYER ON":"FX LAYER OFF",1,v.rack_sequence?MINT:DIM,INK,0);
-    for(unsigned i=0;i<16;++i) {
-        unsigned step=bar+i,x=4+(i%8u)*29u,y=88+(i/8u)*36u;
+    for(unsigned i=0;i<width;++i) {
+        Rect cell=rack_cell(i,v.study);
+        unsigned step=bar+i,x=cell.x,y=cell.y;
         uint32_t bit=1u<<step;
         unsigned selected=p->rack_sound==v.rack_sequence_sound;
-        uint16_t bg=v.playing && v.position==step?GOLD:
+        uint16_t bg=v.playing && position==step?GOLD:
             selected && (v.rack_accents&bit)?PINK:selected && (v.rack_steps&bit)?MINT:PLUM;
-        paint(x,y,27,29,bg);
-        paint(x,y,27,2,pad_colors[p->rack_sound]);
+        paint(x,y,cell.w,29,bg);
+        paint(x,y,cell.w,2,pad_colors[p->rack_sound]);
         char number[4];decimal(number,step+1);
-        print(x+7,y+10,12,number+1,1,bg==PLUM?CREAM:INK,bg,0);
+        print(x+(cell.w-13u)/2u,y+10,12,number+1,1,bg==PLUM?CREAM:INK,bg,0);
     }
 #ifdef COMPAS_CPS7
     if(p->rack_edit==2) {
         unsigned selected=p->timing_step-bar;
-        if(selected<16) paint(4+(selected%8u)*29u,88+(selected/8u)*36u+27,27,2,CYAN);
+        if(selected<width) {
+            Rect cell=rack_cell(selected,v.study);
+            paint(cell.x,cell.y+27u,cell.w,2,CYAN);
+        }
         print(4,155,228,drawing_timing.flam?"SEL FLAM ON / SEQ PADS":"SEL FLAM OFF / SEQ PADS",1,drawing_timing.flam?MINT:CREAM,INK,0);
     } else print(4,155,228,"SEL ACCENT / SEQ TIMING",1,CREAM,INK,0);
 #else
     print(4,155,228,v.accent?"SEL ACCENT / SEQ PADS":"SEL NORMAL / SEQ PADS",1,v.accent?PINK:CREAM,INK,0);
 #endif
-    // All 27 physical positions: only the first sixteen enter steps.
+    // All 27 physical positions: only the first sixteen (twelve) enter steps.
     for(unsigned i=0;i<27;++i) {
         unsigned upper=(0x252a52au>>i)&1u;
-        paint(4+i*8u,165,7,upper?7:12,i<16?CREAM:DIM);
+        paint(4+i*8u,165,7,upper?7:12,i<width?CREAM:DIM);
     }
 #ifdef COMPAS_CPS7
     if(p->rack_edit==2) print(4,179,232,"KEYS SELECT / OFFSET 1/96",1,DIM2,INK,0);
     else
 #endif
-    print(4,179,232,panel_beats(v.study)==4?"PRESETS NEEDS 4/4 GROOVE":"PRESETS BANK / SESSION EDIT",1,DIM2,INK,0);
+    print(4,179,232,panel_rack_steps(v.study)!=32u?"PRESETS NEEDS 4/4 GROOVE":"PRESETS BANK / SESSION EDIT",1,DIM2,INK,0);
 }
 
 /* P4: three rising Energy bars beside NOW. The queued level pulses pink on
@@ -1397,7 +1400,7 @@ static Rect job_area(unsigned job)
     if(model.panel.page==PANEL_RACK && model.panel.rack_edit==2) {
         if(job==TIMING_SELECTION) {
             unsigned step=__builtin_ctz((unsigned)timing_dirty);
-            return (Rect){(uint8_t)(4u+step%8u*29u),(uint8_t)(88u+step/8u*36u),27,29};
+            return rack_cell(step,model.view.study);
         }
         if(job==TIMING_HINT)return (Rect){4,155,228,9};
     }
@@ -1407,10 +1410,12 @@ static Rect job_area(unsigned job)
         /* A playhead move changes two cells, not the LOOP label or margins.
          * At the bar wrap the entire new grid needs repainting. */
         if(rack_loop_grid) {
-            unsigned before=model.old_step&15u,after=model.view.position&15u;
+            unsigned count=panel_rack_width(model.view.study),pitch=rack_loop_pitch(model.view.study);
+            unsigned from=panel_rack_position(model.view.study,model.old_step),to=panel_rack_position(model.view.study,model.view.position);
+            unsigned before=from%count,after=to%count;
             unsigned first=min(before,after),last=max(before,after);
-            if((model.old_step^model.view.position)&16u) {first=0;last=15;}
-            return (Rect){(uint8_t)(30u+first*13u),170,(uint8_t)((last-first+1u)*13u),14};
+            if(from/count!=to/count) {first=0;last=count-1u;}
+            return (Rect){(uint8_t)(30u+first*pitch),170,(uint8_t)((last-first+1u)*pitch),14};
         }
 #endif
         return (Rect){0,169,240,17};
@@ -1467,9 +1472,8 @@ static Rect job_area(unsigned job)
         return step_cell((job==RACK_OLD_STEP?model.old_step:model.view.position)-model.panel.bar,
                          panel_beats(model.view.study)==4?8u:16u);
     if(job==RACK_OLD_STEP || job==RACK_NEW_STEP) {
-        unsigned step=job==RACK_OLD_STEP?model.old_step:model.view.position;
-        unsigned i=(step-rack_bar(&model.panel,model.view))&15u;
-        return (Rect){(uint8_t)(4+(i%8u)*29u),(uint8_t)(88+(i/8u)*36u),27,29};
+        unsigned step=job==RACK_OLD_STEP?panel_rack_position(model.view.study,model.old_step):panel_rack_position(model.view.study,model.view.position);
+        return rack_cell((step-rack_bar(&model.panel,model.view))%panel_rack_width(model.view.study),model.view.study);
     }
     if(job==HORN) return (Rect){189,104,50,25};
     if(job==BULB0 || job==BULB1) {
@@ -1573,6 +1577,11 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
         ,{0,0,0,0}
 #endif
         };
+    /* A 12/8 grid step spans two positions: the second must not lose the cell
+     * a pending playhead move still has to clear. */
+    if(page==PANEL_RACK && v.position!=old->position &&
+       panel_rack_position(v.study,v.position)==panel_rack_position(old->study,old->position))
+        next.old_step=model.old_step;
     next.notice=(uint8_t)current_notice(&next,master_at && now-master_at<24000000u);
     board_fx_view(next.fx);
 #ifdef COMPAS_CPS7
@@ -1689,9 +1698,10 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
 #ifdef COMPAS_CPS7
             if(p->rack_edit==2) {
                 if(p->timing_step!=model.panel.timing_step) {
-                    if((unsigned)(model.panel.timing_step-p->bar)<16u)
+                    const unsigned width=panel_rack_width(v.study);
+                    if((unsigned)(model.panel.timing_step-p->bar)<width)
                         timing_dirty|=1u<<(model.panel.timing_step-p->bar);
-                    timing_dirty|=1u<<(p->timing_step&15u);
+                    timing_dirty|=1u<<(p->timing_step%width);
                     change|=(1u<<TIMING_SELECTION)|(1u<<(KNOB0+1));
                 }
                 if(next.timing.offset!=model.timing.offset)change|=1u<<(KNOB0+2);
@@ -1704,9 +1714,11 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
                v.rack_sequence_sound!=old->rack_sequence_sound || v.rack_sequence!=old->rack_sequence ||
                v.accent!=old->accent || v.piano!=old->piano || v.rhythm!=old->rhythm || v.next_rhythm!=old->next_rhythm)
                 change|=(1u<<SIGN)|(1u<<INFO)|(1u<<STATUS)|(1u<<CLOCK)|(1u<<BODY)|(1u<<KNOB0);
-            if(v.position!=old->position || v.playing!=old->playing) {
-                if(old->position>=rack_bar(p,v) && old->position<rack_bar(p,v)+16u) change|=1u<<RACK_OLD_STEP;
-                if(v.position>=rack_bar(p,v) && v.position<rack_bar(p,v)+16u) change|=1u<<RACK_NEW_STEP;
+            const unsigned from=panel_rack_position(old->study,old->position),to=panel_rack_position(v.study,v.position);
+            if(from!=to || v.playing!=old->playing) {
+                const unsigned bar=rack_bar(p,v),width=panel_rack_width(v.study);
+                if(from-bar<width) change|=1u<<RACK_OLD_STEP;
+                if(to-bar<width) change|=1u<<RACK_NEW_STEP;
             }
             if(v.bpm!=old->bpm) change|=1u<<(KNOB0+1);
             if(v.rack_strength!=old->rack_strength) change|=1u<<(KNOB0+2);
@@ -1716,7 +1728,7 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
                board_roll_rate(v)!=board_roll_rate(*old) ||
                board_recording(v)!=board_recording(*old)) change|=1u<<SIGN;
             if((v.rack_sequence || old->rack_sequence || board_recording(v) || board_recording(*old)) &&
-               (v.position!=old->position || v.playing!=old->playing || v.rack_steps!=old->rack_steps ||
+               (panel_rack_position(v.study,v.position)!=panel_rack_position(old->study,old->position) || v.playing!=old->playing || v.rack_steps!=old->rack_steps ||
                 v.rack_sequence_sound!=old->rack_sequence_sound || v.rack_sequence!=old->rack_sequence ||
                 board_recording(v)!=board_recording(*old))) {
 #ifdef COMPAS_CPS7

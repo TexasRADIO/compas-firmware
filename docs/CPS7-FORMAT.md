@@ -101,9 +101,9 @@ open; passing host tests do not establish the FM-1 cost.
   copy/move ownership and capacity feedback, and exercise live cue edge cases.
 - Give portable exports a versioned timing extension. C7R1 alone cannot carry
   these edits; old import remains supported and silent lossy export is forbidden.
-- The present 727 rack format supports 16/32 steps. The arrangement engine's
-  24/48-step compound studies must retain their existing behavior; this codec
-  does not claim to extend the rack to 48 steps.
+- The 727 rack holds 16, 24 or 32 steps. 24 is 6/8 and 12/8, where a 12/8 step
+  is an eighth ([details](COMPOUND-727-20261225.md)). The codec does not extend
+  the rack to 48 steps.
 - Keep the 1.4 snapshot/protocol version separate from released Editor 13.
 - Rebuild target EN/ES, measure callback, RAM and stack, and package for review.
 

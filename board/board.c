@@ -75,6 +75,10 @@ static uint8_t bass_style, bass_cut, bass_bite, overlays, overlay_hits, bass_hit
 static uint8_t overlay_levels[4], rack_controls[3];
 static uint32_t rack_pattern[RACK_SOUNDS], rack_pattern_accents[RACK_SOUNDS];
 static uint32_t record_pending[RACK_SOUNDS];
+/* Step-clock already spent inside a 12/8 grid step, whose second sixteenth
+ * has no grid line of its own. */
+static uint32_t rack_step_phase;
+static unsigned rack_steps(void) { return board_rack_steps(cp_status(CP_STEP_COUNT)); }
 static uint8_t record_armed;
 static uint8_t rack_sequence, rack_sequence_sound, active_rhythm, queued_rhythm;
 uint8_t board_rhythm_only, board_roll_mode;
@@ -461,15 +465,17 @@ static void load_rhythm(unsigned index)
 static void expression_schedule_step(unsigned step)
 {
     compas_schedule_clear(&expressive_schedule);
-    unsigned steps=cp_status(CP_STEP_COUNT),next=(step+1u)%steps;
-    uint32_t span=cp_status(CP_SAMPLE_RATE)*60u;
-    unsigned rate=cp_status(CP_SAMPLE_RATE),increment=cp_status(CP_TEMPO)*4u;
+    unsigned next=(step+1u)%rack_steps();
+    unsigned rate=cp_status(CP_SAMPLE_RATE),increment=cp_status(CP_TEMPO)*cp_board_steps_per_pulse();
+    uint32_t span=rate*60u*board_rack_unit(cp_status(CP_STEP_COUNT));
     unsigned gap=compas_flam_gap_frames(rate,span/increment,16)*increment;
     int8_t offsets[2][RACK_SOUNDS]={{0}};uint16_t flams[2]={0,0};
     for(unsigned i=0;i<active_take[1];++i) {
-        uint32_t word=cps7_timing_word(active_take,i);unsigned key=word&8191u;
-        unsigned target=key%32u,lane=key/32u;
+        /* The step is the low five bits of the first byte. Most of a full take
+         * belongs to other steps, so leave those before unpacking the word. */
+        unsigned target=active_take[18+3*i]&31u;
         if(target!=step && target!=next)continue;
+        uint32_t word=cps7_timing_word(active_take,i);unsigned lane=(word&8191u)/32u;
         unsigned ahead=target==next;
         offsets[ahead][lane]=(int8_t)compas_timing_tighten((int)((word>>13)&127u)-48,active_take[2]);
         if(word&(1u<<20))flams[ahead]|=1u<<lane;
@@ -495,6 +501,7 @@ static void expression_schedule_step(unsigned step)
 void board_expression_tick(uint32_t phase)
 {
     if(expressive_schedule.next>=expressive_schedule.count)return;
+    phase+=rack_step_phase;
     if(!rack_sequence || !cp_status(CP_PLAYING))return;
 #ifdef COMPAS_HANAN
     if(board_hanan_mode==HANAN_SOLO)return;
@@ -515,12 +522,17 @@ void board_expression_tick(uint32_t phase)
 #endif
 void board_sequence_step(unsigned step)
 {
+    rack_step_phase=0;
+    if(board_rack_unit(cp_status(CP_STEP_COUNT))==2u) {
+        /* Between two 12/8 grid lines the pending look-ahead keeps running. */
+        if(step&1u) { rack_step_phase=cp_status(CP_SAMPLE_RATE)*60u;return; }
+        step/=2u;
+    }
     if(queued_rhythm<BOARD_RHYTHM_PATTERNS && !paired_rhythm(queued_rhythm) && !(step%16u)) load_rhythm(queued_rhythm);
 #ifdef COMPAS_HANAN
     if(board_hanan_mode==HANAN_SOLO) return;
 #endif
     if(!rack_sequence) return;
-    if(step>=32u)return;
     if(!step) for(unsigned i=0;i<RACK_SOUNDS;++i) record_pending[i]=0;
 #ifdef COMPAS_CPS7
     if(active_take[1]) {expression_schedule_step(step);return;}
@@ -1088,9 +1100,6 @@ static unsigned apply(BoardCommand cmd)
         return cp_command(cmd.command,cmd.a,cmd.b);
     case BOARD_REC:
         if(board_piano_selected || cmd.a>RACK_SOUNDS) return CP_RANGE;
-#ifdef COMPAS_CPS7
-        if(cmd.a && cp_status(CP_STEP_COUNT)!=16 && cp_status(CP_STEP_COUNT)!=32)return CP_RANGE;
-#endif
         record_armed=cmd.a!=0;
         if(record_armed) rack_sequence_sound=cmd.a-1u;
         return CP_OK;
@@ -1204,11 +1213,7 @@ static unsigned apply(BoardCommand cmd)
         board_rhythm_only=cmd.a==2;
         return CP_OK;
     case BOARD_SEQ_STEP: {
-        if(board_piano_selected || cmd.a>=RACK_SOUNDS || cmd.b>=32) return CP_RANGE;
-        /* The 727 format remains a historic 16/32-step grid.  Compound
-         * studies edit their six role lanes through CP_STEP instead. */
-        unsigned steps=cp_status(CP_STEP_COUNT);
-        if((steps!=16u && steps!=32u) || cmd.b>=steps) return CP_RANGE;
+        if(board_piano_selected || cmd.a>=RACK_SOUNDS || cmd.b>=rack_steps()) return CP_RANGE;
         if(paired_rhythm(queued_rhythm)) queued_clave=2;
         active_rhythm=queued_rhythm=BOARD_CUSTOM_RHYTHM;
         uint32_t bit=1u<<cmd.b;
@@ -1235,8 +1240,7 @@ static unsigned apply(BoardCommand cmd)
         active_take[2]=cmd.a;return CP_OK;
     case BOARD_HIT_OFFSET:
     case BOARD_HIT_FLAM: {
-        if(board_piano_selected || cmd.a>=32 || cmd.a>=cp_status(CP_STEP_COUNT) ||
-           (cp_status(CP_STEP_COUNT)!=16 && cp_status(CP_STEP_COUNT)!=32) ||
+        if(board_piano_selected || cmd.a>=rack_steps() ||
            !(rack_pattern[rack_sequence_sound]&(1u<<cmd.a)))return CP_RANGE;
         if((cmd.command==BOARD_HIT_OFFSET && cmd.b>96) ||
            (cmd.command==BOARD_HIT_FLAM && cmd.b>1))return CP_RANGE;
@@ -1476,18 +1480,22 @@ static uint32_t rhythm_crc(const uint8_t *p)
     }
     return ~crc;
 }
+static uint32_t rhythm_mask(unsigned steps) { return steps<32u?(1u<<steps)-1u:~0u; }
+/* Compas 1.4 saved a 12/8 song's 48 engine steps beside an always empty 727
+ * grid, then refused that count, and with it the whole show, at the next boot. */
+enum { RHYTHM_STEPS_14=48 };
 unsigned board_rhythm_export(uint8_t *bytes,unsigned size)
 {
     if(size!=BOARD_RHYTHM_BYTES) return CP_BAD_PROJECT;
     uint32_t lock=board_lock();
     if(board_piano_selected || fault) { board_unlock(lock); return CP_NO_ROLE; }
     bytes[0]='C';bytes[1]='7';bytes[2]='R';bytes[3]='1';
-    bytes[4]=(uint8_t)cp_status(CP_STEP_COUNT);
+    bytes[4]=(uint8_t)rack_steps();
     bytes[5]=(uint8_t)cp_status(CP_TEMPO);bytes[6]=(uint8_t)cp_status(CP_FEEL_VALUE);
     for(unsigned i=0;i<3;++i) bytes[7+i]=rack_controls[i];
     bytes[10]=rack_sequence;bytes[11]=rack_sequence_sound;
     for(unsigned i=12;i<16;++i) bytes[i]=0;
-    uint32_t mask=bytes[4]==16?0xffffu:~0u;
+    uint32_t mask=rhythm_mask(bytes[4]);
     for(unsigned i=0;i<RACK_SOUNDS;++i) {
         rhythm_write(bytes+16+8*i,rack_pattern[i]&mask);
         rhythm_write(bytes+20+8*i,rack_pattern_accents[i]&mask);
@@ -1499,13 +1507,14 @@ unsigned board_rhythm_export(uint8_t *bytes,unsigned size)
 static unsigned rhythm_validate(const uint8_t *bytes,unsigned size)
 {
     if(size!=BOARD_RHYTHM_BYTES || bytes[0]!='C' || bytes[1]!='7' || bytes[2]!='R' || bytes[3]!='1' ||
-       (bytes[4]!=16 && bytes[4]!=32) || bytes[5]<60 || bytes[5]>180 || bytes[6]>100 ||
+       (bytes[4]!=16 && bytes[4]!=24 && bytes[4]!=32 && bytes[4]!=RHYTHM_STEPS_14) || bytes[5]<60 || bytes[5]>180 || bytes[6]>100 ||
        bytes[7]>127 || bytes[8]>127 || bytes[9]>100 || bytes[10]>2 || bytes[11]>=RACK_SOUNDS ||
        bytes[12] || bytes[13] || bytes[14] || bytes[15] || rhythm_word(bytes+136)!=rhythm_crc(bytes))
         return CP_BAD_PROJECT;
+    uint32_t mask=bytes[4]==RHYTHM_STEPS_14?0:rhythm_mask(bytes[4]);
     for(unsigned i=0;i<RACK_SOUNDS;++i) {
         uint32_t hits=rhythm_word(bytes+16+8*i),accents=rhythm_word(bytes+20+8*i);
-        if((accents&~hits) || (bytes[4]==16 && (hits>>16))) return CP_BAD_PROJECT;
+        if((accents&~hits) || (hits&~mask)) return CP_BAD_PROJECT;
     }
     return CP_OK;
 }
@@ -1516,7 +1525,7 @@ unsigned board_rhythm_import(const uint8_t *bytes,unsigned size)
     uint32_t lock=board_lock();
     unsigned error=fault?BOARD_FAULT:queued || stop?CP_BUSY:
         cp_status(CP_PLAYING)?CP_STOP_FIRST:board_piano_selected?CP_NO_ROLE:
-        cp_status(CP_STEP_COUNT)!=bytes[4]?CP_RANGE:CP_OK;
+        rack_steps()!=board_rack_steps(bytes[4])?CP_RANGE:CP_OK;
     if(!error) {
 #ifdef COMPAS_CPS7
         cps7_timing_empty(active_take);
@@ -1635,7 +1644,8 @@ unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size)
             for(unsigned i=141;i<BOARD_RHYTHM_SLOT_BYTES;++i) if(b[i]) return CP_BAD_PROJECT;
         } else {
             if(!song || song_piano(song) || rhythm_validate(b,140) ||
-               song->project[6]>=sizeof groove_steps || b[4]!=groove_steps[song->project[6]] ||
+               song->project[6]>=sizeof groove_steps ||
+               (b[4]!=groove_steps[song->project[6]] && b[4]!=board_rack_steps(groove_steps[song->project[6]])) ||
                b[5]!=song->project[7] || b[6]!=song->project[8] ||
                (b[140]>=BOARD_RHYTHM_PATTERNS && b[140]!=BOARD_CUSTOM_RHYTHM) ||
                b[141]>BASS_ACID || b[142]>100 || b[143]>100 || b[144]>15 ||
@@ -1646,6 +1656,10 @@ unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size)
     uint32_t lock=board_lock();
     if(cp_status(CP_PLAYING) || queued || stop || fault) { board_unlock(lock);return CP_BUSY; }
     for(unsigned i=0;i<size;++i) ((uint8_t *)rhythm_slots)[i]=bytes[i];
+    for(unsigned slot=0;slot<SET_SLOTS;++slot) {
+        uint8_t *b=rhythm_slots[slot].bytes;
+        if(b[4]==RHYTHM_STEPS_14) { b[4]=(uint8_t)board_rack_steps(b[4]);rhythm_write(b+136,rhythm_crc(b)); }
+    }
     board_unlock(lock);return CP_OK;
 }
 

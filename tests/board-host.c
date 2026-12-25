@@ -1975,7 +1975,7 @@ static void verify_compound_panel(void)
             assert(panel_beat_position(study,0)==0 && panel_beat_position(study,5)==0 &&
                    panel_beat_position(study,6)==1 && panel_beat_position(study,cases[c].last)==panel_beats(study)-1u);
         }
-        assert(!panel_rack_edit_supported(study));
+        assert(panel_rack_steps(study)==24 && panel_rack_width(study)==12);
         Panel p={.page=PANEL_EDIT};
         for(unsigned page=1;page<cases[c].pages;++page) {
             panel_input(&p,1u<<1,0,neutral); callback();
@@ -1988,16 +1988,19 @@ static void verify_compound_panel(void)
                (v.steps_high&(1u<<(cases[c].last-32u))));
         panel_face(&p,v,face);
         assert(strstr(face[5],cases[c].meter));
-        /* The legacy 727 grid refuses compound steps instead of inventing a
-         * conflicting pattern length.  ROLE STEP remains available. */
-        put(BOARD_SEQ_STEP,0,0); callback();
+        /* The 727 grid is twelve steps a bar beside the role editor's own
+         * pages (tests/board-compound-rack.c covers playing and saving). */
+        put(BOARD_SEQ_STEP,0,24); callback();
         assert(board_view(0).result==CP_RANGE);
+        put(BOARD_SEQ_STEP,0,13); callback();
+        assert(board_view(0).result==CP_OK);
         p.page=PANEL_RACK; p.rack_edit=0;
         panel_input(&p,1u<<11,0,neutral); callback();
-        assert(!p.rack_edit);
-        p.rack_edit=1;
+        assert(p.rack_edit==1);
+        panel_input(&p,1u<<1,0,neutral); callback();
+        assert(p.bar==12);
         panel_face(&p,board_view(0),face);
-        assert(strstr(face[4],"727 4/4 ONLY"));
+        assert(!strncmp(face[4],"-#----------    ",16));
     }
 }
 

@@ -87,8 +87,7 @@ static void rack_header(BoardView v,unsigned sound)
     static const char *const times[]={"","x8","x8T","x16","x32"};
     /* The subtitle goes first: its blank accent rows (y 40-41) lie under the
      * name's last two rows, so the name must paint after it. */
-    if(!panel_rack_edit_supported(v.study)) print(5,40,144,"COMPOUND / EDIT ROLE",1,CYAN,PLUM,0);
-    else if(roll) print(5,40,144,times[roll],1,CYAN,PLUM,0);
+    if(roll) print(5,40,144,times[roll],1,CYAN,PLUM,0);
     else if(v.next_groove<BOARD_GROOVE_PRESETS)
         print(5,40,144,board_groove_title(v.next_groove),1,PINK,PLUM,0);
     else print(5,40,144,"PRESETS / SEQ EDIT",1,DIM2,PLUM,0);
@@ -141,17 +140,20 @@ static void rack_pads(const Panel *p,BoardView v,unsigned press,unsigned ripple,
     }
 }
 
+/* One bar of the 727 grid: sixteen cells, or twelve in 6/8 and 12/8. */
+static unsigned rack_loop_pitch(unsigned study) { return panel_rack_width(study)==12u?17u:13u; }
 static void rack_loop(BoardView v)
 {
     paint(0,169,240,17,INK);
     if(v.piano || !(v.rack_sequence || board_recording(v))) return;
-    unsigned count=16, offset=v.position&count;
-    unsigned step=v.position-offset, width=208u/count;
+    unsigned count=panel_rack_width(v.study), at=panel_rack_position(v.study,v.position);
+    unsigned step=at%count, offset=at-step, width=rack_loop_pitch(v.study);
+    unsigned beat=count==16u?4u:panel_rack_steps(v.study)/(panel_beats(v.study)&~1u);
     uint16_t ink=pad_colors[v.rack_sequence_sound];
     print(4,173,24,"LOOP",1,board_recording(v)?RED:DIM,INK,0);
     for(unsigned i=0;i<count;++i) {
         unsigned x=30+i*width, bit=1u<<(offset+i);
-        paint(x+1,171,width-2u,12,v.rack_steps&bit?ink:(i&3u)?LINE:DIM);
+        paint(x+1,171,width-2u,12,v.rack_steps&bit?ink:i%beat?LINE:DIM);
         if(v.playing && !board_count_active(v) && step==i)
             outline(x,170,width,14,CREAM);
     }

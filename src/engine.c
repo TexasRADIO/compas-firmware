@@ -81,17 +81,22 @@ static uint8_t study_event(const Study *st,unsigned role,unsigned variant,unsign
 #ifdef COMPAS_BOARD
 void cp_board_start_count(void) { s.lead_steps=study()->steps/2u; }
 unsigned cp_board_counting(void) { return s.lead_steps!=0; }
+unsigned cp_board_steps_per_pulse(void) { return study()->steps_per_pulse; }
+static uint32_t rack_phase(unsigned unit) { return s.pos%unit*s.threshold+s.phase; }
 unsigned cp_board_nearest_step(void)
 {
-    unsigned next=s.pos+(s.phase>=s.threshold/2u);
-    return next<study()->steps ? next : 0u;
+    unsigned unit=board_rack_unit(study()->steps);
+    unsigned next=s.pos/unit+(rack_phase(unit)>=s.threshold*unit/2u);
+    return next<study()->steps/unit ? next : 0u;
 }
 #ifdef COMPAS_CPS7
 int cp_board_played_offset(void)
 {
     if(!s.threshold)return 0;
-    int phase=(int)((s.phase*96u+s.threshold/2u)/s.threshold);
-    return s.phase>=s.threshold/2u ? phase-96 : phase;
+    unsigned unit=board_rack_unit(study()->steps);
+    uint32_t at=rack_phase(unit),span=s.threshold*unit;
+    int phase=(int)((at*96u+span/2u)/span);
+    return at>=span/2u ? phase-96 : phase;
 }
 #endif
 #endif
