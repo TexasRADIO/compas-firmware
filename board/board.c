@@ -1467,13 +1467,16 @@ unsigned board_rhythm_export(uint8_t *bytes,unsigned size)
 static unsigned rhythm_validate(const uint8_t *bytes,unsigned size)
 {
     if(size!=BOARD_RHYTHM_BYTES || bytes[0]!='C' || bytes[1]!='7' || bytes[2]!='R' || bytes[3]!='1' ||
-       (bytes[4]!=16 && bytes[4]!=32) || bytes[5]<60 || bytes[5]>180 || bytes[6]>100 ||
+       (bytes[4]!=16 && bytes[4]!=24 && bytes[4]!=32 && bytes[4]!=48) || bytes[5]<60 || bytes[5]>180 || bytes[6]>100 ||
        bytes[7]>127 || bytes[8]>127 || bytes[9]>100 || bytes[10]>2 || bytes[11]>=RACK_SOUNDS ||
        bytes[12] || bytes[13] || bytes[14] || bytes[15] || rhythm_word(bytes+136)!=rhythm_crc(bytes))
         return CP_BAD_PROJECT;
     for(unsigned i=0;i<RACK_SOUNDS;++i) {
         uint32_t hits=rhythm_word(bytes+16+8*i),accents=rhythm_word(bytes+20+8*i);
-        if((accents&~hits) || (bytes[4]==16 && (hits>>16))) return CP_BAD_PROJECT;
+        /* SAVE writes a 6/8 or 12/8 song's own 24 or 48 steps beside a 727
+         * grid that is always empty. Refusing them lost the show at boot. */
+        unsigned compound=bytes[4]==24 || bytes[4]==48;
+        if((accents&~hits) || (bytes[4]==16 && (hits>>16)) || (compound && hits)) return CP_BAD_PROJECT;
     }
     return CP_OK;
 }
