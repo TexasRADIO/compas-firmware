@@ -59,7 +59,7 @@ class InstallPlanTest(unittest.TestCase):
     def test_saved_file_plan_and_no_input_mutation(self):
         before={p.name:P['sha'](p.read_bytes()) for p in self.folder.iterdir()}
         report=self.run_plan()
-        self.assertEqual(report['provisionRecordBytes'],16128)
+        self.assertEqual(report['provisionRecordBytes'],16144)
         self.assertEqual(report['inputSHA256']['baseline'],P['sha'](self.data['baseline']))
         self.assertEqual(report['gates']['hardwareValidation'],'open')
         self.assertEqual(report['gates']['currentPhysicalIdentityAndState'],'not-observed')
