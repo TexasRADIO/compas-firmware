@@ -1,6 +1,6 @@
-# Reproduce Compás 1.5 RC1
+# Reproduce Compás 1.5 RC2
 
-Use the compas-v1.5-rc1 tag for both builds. The [packing notes](docs/SPACE-727-PACKING-20261225.md) cover the recording format. The source inputs are included.
+Use the `binarySourceCommit` in `RELEASE.json` for both builds. RC1 is at the compas-v1.5-rc1 tag. The [packing notes](docs/SPACE-727-PACKING-20261225.md) cover the recording format. The source inputs are included.
 
 - `release-inputs/studio`: declared TR-727 recordings;
 - `release-inputs/hanan`: Hanan Cumbia factory sounds and patterns;
@@ -20,7 +20,7 @@ COMP_USB=1 COMP_EMU_STORE=1 COMP_RELEASE=1 COMPAS_CPS7=1 COMPAS_LANG_DEFAULT=0 s
 python3 -B tools/board-emu.py build/board store prepare
 ```
 
-Use `COMPAS_LANG_DEFAULT=1` for Spanish. The journal-safe application limit is 576,128 bytes. The packager removes the 0x120-byte XIP prefix. The application sizes are 456,196 bytes in English and 456,192 bytes in Spanish, leaving 119,932 and 119,936 bytes respectively.
+Use `COMPAS_LANG_DEFAULT=1` for Spanish. The journal-safe application limit is 576,128 bytes. The packager removes the 0x120-byte XIP prefix. The application sizes are 456,228 bytes in English and 456,228 bytes in Spanish, leaving 119,900 and 119,900 bytes respectively.
 
 Public packaging uses the already-published Compás 1.3 English package as the
 verified loader/head seed:
@@ -31,7 +31,7 @@ verified loader/head seed:
 ```sh
 python3 tools/board-release-package.py \
   "$COMP_BSP" compas-1.3-en.fwsc build/board/emu-store.xip \
-  1.5-rc1 en build/compas-1.5-candidate --unit-store
+  1.5-rc2 en build/compas-1.5-candidate --unit-store
 ```
 
 Repeat with the Spanish XIP and es language argument. Collect both packages and JSON manifests in the same candidate folder and run `make release-metadata-check`. The expected package hashes are in

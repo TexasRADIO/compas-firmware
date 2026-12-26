@@ -2,9 +2,9 @@
   "schema": "compas-release/v1",
   "product": "Compás",
   "version": "1.5",
-  "candidateBuild": "RC1",
+  "candidateBuild": "RC2",
   "candidateFolder": "build/compas-1.5-candidate",
-  "binarySourceCommit": "c290808df29ded38ed11c580efd9c1a101844a96",
+  "binarySourceCommit": "4c3c9ec814b61dbd3224a1bc753e9525df63f636",
   "promotedCandidate": null,
   "firmwareIdentity": "FM-1_92210005",
   "sharedEditorIncluded": false,
@@ -17,24 +17,24 @@
   ],
   "packages": {
     "en": {
-      "file": "compas-1.5-rc1-en.fwsc",
+      "file": "compas-1.5-en.fwsc",
       "defaultLanguage": "en",
       "bytes": 610086,
-      "sha256": "36fa469fbbed09fceb3a9d79d1353fc278755d833feb7aad620aab82ac4dfe70",
-      "applicationSHA256": "6e235d02913503955aee5792e5e0e75a1b7f311e4a32fc37ada68d6cba44aff9"
+      "sha256": "3ff2fdb6eaefdc319c7aaa8223fd2b94683c6d3716d267da67f16504cb2d27ac",
+      "applicationSHA256": "55e32826fcfcc845224f04d3125c2a024a2cce1b653cd7f81417cbe3bc0bb372"
     },
     "es": {
-      "file": "compas-1.5-rc1-es.fwsc",
+      "file": "compas-1.5-es.fwsc",
       "defaultLanguage": "es",
       "bytes": 610086,
-      "sha256": "a3eb8ed2d5277bbe39356577ccb929888e7b5845d4811b2184afedfabf3a6e23",
-      "applicationSHA256": "fd5fd110e1cea3581552b795eb59ca75b2bf6df2d0a7300297ac4d26d645ee13"
+      "sha256": "d97aff910066b80dd549da93ce73727085bcd985cade553b24118909e42b5192",
+      "applicationSHA256": "79ff99db4923c9e6ed21a197cccafe0eedc7e01fbd27e550aa3a49a8921f492b"
     }
   },
   "application": {
-    "bytes": 456196,
+    "bytes": 456228,
     "journalSafeLimitBytes": 576128,
-    "freeBytes": 119932,
+    "freeBytes": 119900,
     "writeRange": [
       "0x4000",
       "0x93000"
@@ -45,16 +45,16 @@
     ],
     "byLanguage": {
       "en": {
-        "bytes": 456196,
+        "bytes": 456228,
         "slot": 576128,
-        "free": 119932,
-        "sha256": "6e235d02913503955aee5792e5e0e75a1b7f311e4a32fc37ada68d6cba44aff9"
+        "free": 119900,
+        "sha256": "55e32826fcfcc845224f04d3125c2a024a2cce1b653cd7f81417cbe3bc0bb372"
       },
       "es": {
-        "bytes": 456192,
+        "bytes": 456228,
         "slot": 576128,
-        "free": 119936,
-        "sha256": "fd5fd110e1cea3581552b795eb59ca75b2bf6df2d0a7300297ac4d26d645ee13"
+        "free": 119900,
+        "sha256": "79ff99db4923c9e6ed21a197cccafe0eedc7e01fbd27e550aa3a49a8921f492b"
       }
     }
   },
@@ -64,12 +64,12 @@
   },
   "persistentShows": true,
   "updateClearsShowJournal": true,
-  "releaseStatus": "public-candidate",
+  "releaseStatus": "private-candidate",
   "showFormat": "CPS7 / cpshow v3",
-  "releaseTag": "compas-v1.5-rc1",
+  "releaseTag": null,
   "prerelease": true,
   "companion": {
-    "file": "Compas-1.5-RC1-player.zip",
+    "file": "Compas-1.5-player.zip",
     "form": "compas-form v1 / .cpform",
     "scope": "Standalone browser instrument. Rehearsal and live form files stay in the browser workflow."
   }
