@@ -1,12 +1,12 @@
 {
   "schema": "compas-release/v1",
   "product": "Compás",
-  "version": "1.4.1",
-  "candidateBuild": "RC2",
-  "candidateFolder": "build/compas-1.4.1-candidate",
-  "binarySourceCommit": "9b44aa7af296602386cc63df66c6ecc1dbf55088",
+  "version": "1.5",
+  "candidateBuild": "RC1",
+  "candidateFolder": "build/compas-1.5-candidate",
+  "binarySourceCommit": "c290808df29ded38ed11c580efd9c1a101844a96",
   "promotedCandidate": null,
-  "firmwareIdentity": "FM-1_92210004",
+  "firmwareIdentity": "FM-1_92210005",
   "sharedEditorIncluded": false,
   "editorBuild": 14,
   "editorScope": "Firmware protocol 14 includes a read-only semantic extension; existing Editor 13 fields remain supported. No matching browser editor is bundled. USB export/restore of native expressive takes is not implemented.",
@@ -17,24 +17,24 @@
   ],
   "packages": {
     "en": {
-      "file": "compas-1.4.1-en.fwsc",
+      "file": "compas-1.5-rc1-en.fwsc",
       "defaultLanguage": "en",
       "bytes": 610086,
-      "sha256": "82b6914c46ff452106500e9a44b1094b9c9d3424128ea4a3dbf0e6f8688da405",
-      "applicationSHA256": "1f1866e93a42b5f3613dfb56142b6d95f7367c7df743fc4aa613c8b45db55b35"
+      "sha256": "36fa469fbbed09fceb3a9d79d1353fc278755d833feb7aad620aab82ac4dfe70",
+      "applicationSHA256": "6e235d02913503955aee5792e5e0e75a1b7f311e4a32fc37ada68d6cba44aff9"
     },
     "es": {
-      "file": "compas-1.4.1-es.fwsc",
+      "file": "compas-1.5-rc1-es.fwsc",
       "defaultLanguage": "es",
       "bytes": 610086,
-      "sha256": "8f641b3ca94828c383a8432a36139c217598b6c87e1e4c1a7dba0bb256a9cd48",
-      "applicationSHA256": "c46c26d82c8c2b387d41ec2d3b15ed7e3a7b8da71578a87c27710225251967e1"
+      "sha256": "a3eb8ed2d5277bbe39356577ccb929888e7b5845d4811b2184afedfabf3a6e23",
+      "applicationSHA256": "fd5fd110e1cea3581552b795eb59ca75b2bf6df2d0a7300297ac4d26d645ee13"
     }
   },
   "application": {
-    "bytes": 574388,
+    "bytes": 456196,
     "journalSafeLimitBytes": 576128,
-    "freeBytes": 1740,
+    "freeBytes": 119932,
     "writeRange": [
       "0x4000",
       "0x93000"
@@ -45,16 +45,16 @@
     ],
     "byLanguage": {
       "en": {
-        "bytes": 574388,
+        "bytes": 456196,
         "slot": 576128,
-        "free": 1740,
-        "sha256": "1f1866e93a42b5f3613dfb56142b6d95f7367c7df743fc4aa613c8b45db55b35"
+        "free": 119932,
+        "sha256": "6e235d02913503955aee5792e5e0e75a1b7f311e4a32fc37ada68d6cba44aff9"
       },
       "es": {
-        "bytes": 574384,
+        "bytes": 456192,
         "slot": 576128,
-        "free": 1744,
-        "sha256": "c46c26d82c8c2b387d41ec2d3b15ed7e3a7b8da71578a87c27710225251967e1"
+        "free": 119936,
+        "sha256": "fd5fd110e1cea3581552b795eb59ca75b2bf6df2d0a7300297ac4d26d645ee13"
       }
     }
   },
@@ -64,8 +64,13 @@
   },
   "persistentShows": true,
   "updateClearsShowJournal": true,
-  "releaseStatus": "private-candidate",
+  "releaseStatus": "public-candidate",
   "showFormat": "CPS7 / cpshow v3",
-  "releaseTag": "compas-v1.4.1-rc2",
-  "prerelease": true
+  "releaseTag": "compas-v1.5-rc1",
+  "prerelease": true,
+  "companion": {
+    "file": "Compas-1.5-RC1-player.zip",
+    "form": "compas-form v1 / .cpform",
+    "scope": "Standalone browser instrument. Rehearsal and live form files stay in the browser workflow."
+  }
 }

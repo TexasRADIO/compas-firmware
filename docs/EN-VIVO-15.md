@@ -1,6 +1,14 @@
-# Compás En Vivo · 1.5 development player
+# Compás En Vivo · 1.5 RC1
 
 The fastest audition is a 16-bar rehearsal with a singer's break and a return to the chorus. Open **Compas-1.5-Live.html** locally in desktop Chrome. Start at a comfortable level. The audio engine, Studio percussion and Kumbia bank are inside the file.
+
+## Which controls are on the instrument?
+
+**FM-1** supports the independent part and Energy cues, the 727 Sound page, animated pad attacks, 6/8 and 12/8 step entry, persistent compound-meter shows and undoing the last save. Synth parameters are session settings on the unit. The recorded kit is the default at startup.
+
+**Browser** adds the performance strip, rehearsal files, Stage arrangements, Saludo, guarded one-pass recording and pedal controls. These run on the computer. The browser does not read the show on the physical FM-1.
+
+**Updating firmware erases the saved show on the unit.** Record your expressive timing edits separately. See the [release notes](RELEASE-NOTES-1.5-rc1.md) for details.
 
 ## Play the CDMX rehearsal
 
@@ -45,4 +53,4 @@ Call the ending, then choose **Save form**. Learn replaces the previous rehearsa
 
 Keep **.cpform** and the underlying **.cpshow** together. The form omits audio, individual finger hits, mid-bar knob movements, tempo rides and spoken dedications. Save drum edits in the show. The browser rehearsal has no dedicated FM-1 flash slot. Written scores keep their own form controls.
 
-This preview is for local listening and review. The meter is digital dBFS. Keep the physical unit on its current firmware.
+The meter displays digital dBFS. The player runs offline and never installs firmware.

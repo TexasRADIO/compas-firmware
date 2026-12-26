@@ -1,32 +1,21 @@
-# Compás 1.4
+# Compás 1.5 RC1 · En Vivo
 
-Compás turns the M-VAVE FM-1 into a bilingual Latin rhythm section: drums,
-bass, hand percussion, a TR-727-inspired percussion instrument and the Hanan
-Kumbia kit. Call an intro, verse, chorus, bridge, break or ending from the
-keyboard and the band changes on the musical boundary.
+A bilingual Latin rhythm section for the M-VAVE FM-1 with 38 groove studies, bass, hand percussion, 727 recordings, nine synthesized percussion voices and Hanan Kumbia.
 
-1.4 adds reversible timing, Tighten and deliberate flam strokes to the 727,
-a CPS7 journal and versioned `.cpshow` v3 files. SEQ cycles pads, steps and
-timing. The output stage adds up to 12 dB of make-up gain with peak control,
-and the panel gains a dedicated key-light scanner and illuminated button labels.
+[Download 1.5 RC1](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.5-rc1) · [English / Español](docs/RELEASE-NOTES-1.5-rc1.md) · [Play the CDMX rehearsal](docs/EN-VIVO-15.md) · [Stable 1.4](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.4)
 
-Download the English-default or Spanish-default
-package below; both contain the same bilingual instrument.
+### Try it now
 
-The existing bank contains 38 source-labelled groove studies, with 6/8
-and 12/8 timing. Kumbia has its own LEVEL / NIVEL control. The instrument retains the corrected
-final digital output conversion. It retains Compás 1.2's ROOM,
-tempo-synced ECHO, GLUE, MIDI clock, Sideman and two-way Big Beat Editor.
-Both packages contain the same instrument and languages; they differ only in
-the language shown at first boot.
+Unzip the player download and open **Compas-1.5-Live.html** in desktop Chrome. It includes the instrument and a separate 16-bar CDMX rehearsal file. The standalone player adds rehearsal, Stage arrangements, Saludo, one-pass recording and pedal control.
 
-- [Download Compás 1.4](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.4)
-- [English guide](docs/GUIDE-1.4-EN.md)
-- [Guía en español](docs/GUIDE-1.4-ES.md)
-- [Previous 1.3 release](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.3)
+### On the FM-1
+
+Call a section, then change Energy. Both cues survive. From Band press REC, tap a conga and press OCT+ to open Sound. OCT− changes that family between 727 recordings and synthesis. The four knobs shape tuning, body, attack and damping. The recorded kit is the default at startup.
+
+The step editor now covers 6/8 and 12/8. This candidate includes save recall for compound-meter shows and undo of the last SAVE. Review the [update warning](docs/RELEASE-NOTES-1.5-rc1.md) before installing. This repository also retains the 1.4 playing guides for the underlying controls.
 
 Choose the English-default or Spanish-default package. The firmware identity
-is `FM-1_92210004`. Change the screen language at any time: open GLO and
+is `FM-1_92210005`. Change the screen language at any time: open GLO and
 turn Knob 3. ALGORITHM remains Energy. The physical VOLUME control is the overall MASTER. On Kumbia,
 K4 is LEVEL / NIVEL; OCT− and OCT+ change the sample CLOCK / RELOJ in Hz.
 

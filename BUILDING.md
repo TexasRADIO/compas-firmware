@@ -1,11 +1,6 @@
-# Reproduce Compás 1.4
+# Reproduce Compás 1.5 RC1
 
-Use the `compas-v1.4` tag to reproduce the published packages. Later source
-packs the 727 recordings tighter and builds a smaller application; see
-[docs/SPACE-727-PACKING-20261225.md](docs/SPACE-727-PACKING-20261225.md).
-
-This release tree contains the complete corresponding firmware source and
-the licensed release inputs used to build Compás 1.4:
+Use the compas-v1.5-rc1 tag for both builds. The [packing notes](docs/SPACE-727-PACKING-20261225.md) cover the recording format. The source inputs are included.
 
 - `release-inputs/studio`: declared TR-727 recordings;
 - `release-inputs/hanan`: Hanan Cumbia factory sounds and patterns;
@@ -25,12 +20,7 @@ COMP_USB=1 COMP_EMU_STORE=1 COMP_RELEASE=1 COMPAS_CPS7=1 COMPAS_LANG_DEFAULT=0 s
 python3 -B tools/board-emu.py build/board store prepare
 ```
 
-Use `COMPAS_LANG_DEFAULT=1` for Spanish. In this release, both
-languages are 573,372 bytes. The journal-safe application limit is 576,128
-bytes, leaving 2,756 bytes each. The exact package and app hashes are pinned
-in `RELEASE.json`; run `make release-metadata-check` against the retained RC6
-candidate directory to verify the promoted firmware bytes.
-The packaged application starts after the 0x120 entry prefix in the XIP image.
+Use `COMPAS_LANG_DEFAULT=1` for Spanish. The journal-safe application limit is 576,128 bytes. The packager removes the 0x120-byte XIP prefix. The application sizes are 456,196 bytes in English and 456,192 bytes in Spanish, leaving 119,932 and 119,936 bytes respectively.
 
 Public packaging uses the already-published Compás 1.3 English package as the
 verified loader/head seed:
@@ -41,10 +31,10 @@ verified loader/head seed:
 ```sh
 python3 tools/board-release-package.py \
   "$COMP_BSP" compas-1.3-en.fwsc build/board/emu-store.xip \
-  1.4 en build/packages --unit-store
+  1.5-rc1 en build/compas-1.5-candidate --unit-store
 ```
 
-Repeat with the Spanish XIP and filename. The expected package hashes are in
+Repeat with the Spanish XIP and es language argument. Collect both packages and JSON manifests in the same candidate folder and run `make release-metadata-check`. The expected package hashes are in
 `RELEASE.json`. This route preserves the verified loader/head and produces the
 same package bytes used for qualification.
 
@@ -60,4 +50,4 @@ complete backup of the connected FM-1.
 
 The optional browser build is freestanding WebAssembly. Put a compatible
 `clang` and `wasm-ld` on PATH, or set `COMPAS_WASM_CC` and `COMPAS_WASM_LD`
-explicitly, then run `make`. Those tools are not needed for the FM-1 package.
+explicitly, set the three release input paths above and run `COMPAS_CPS7=1 python3 tools/board-browser.py`. Run `node tests/live-player.mjs` and `node tests/live-rehearsal.mjs` to check the board and regenerate build/CDMX.cpform alongside build/Compas-1.5-Live.html. Those tools are not needed for the FM-1 package.
