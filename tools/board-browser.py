@@ -132,7 +132,7 @@ for key, name, _, filename in profiles:
     if expressive and key == "factory":
         live = page.replace('<main>', (root/'web/live.html').read_text()+'<main>',1)
         live = live.replace('</script>', '\nconst liveStudies='+json.dumps([a['short'] for a in json.loads((root/'src/score.json').read_text())['studies'] if not a.get('testOnly')],ensure_ascii=False)+';\n'+(root/'web/live.mjs').read_text()+'\n</script>',1)
-        live = live.replace("Compás · Sonidero board bench","Compás · En vivo 1.5").replace("Compás · Sonidero</h1>","Compás <small>EN VIVO / 1.5</small></h1>").replace("1.4 review","1.5 preview").replace("revisión 1.4","vista previa 1.5")
+        live = live.replace("Compás · Sonidero board bench","Compás · En vivo 1.5 RC1").replace("Compás · Sonidero</h1>","Compás <small>EN VIVO / 1.5 RC1</small></h1>").replace("1.4 review","1.5 RC1").replace("revisión 1.4","1.5 RC1")
         (root/"build"/"Compas-1.5-Live.html").write_text(live)
         for language, code in ((0, "en"), (1, "es")):
             (root/"build"/f"Compas-1.4-Review-{code}.html").write_text(
