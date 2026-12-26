@@ -381,11 +381,12 @@ void fm1_cstart(void)
     panel_lang=COMPAS_LANG_DEFAULT;
     fm1_adc_init();
     (void)fm1_adc_read(FM1_ADC_MASTER);
-    panel_master(&panel,fm1_adc_read(FM1_ADC_MASTER));
 #ifdef COMPAS_EMU_STORE
     for(dest=_rt_start,source=_rt_load; dest<_rt_end; ++dest) *dest=*source++;
     store_open();
 #endif
+    /* Storage restore resets the audio owner; apply the physical boot level afterward. */
+    panel_master(&panel,fm1_adc_read(FM1_ADC_MASTER));
     fm1_audio_init(board_dma[0],BOARD_WORDS,isr_alnk0,3);
     fm1_timer5_start(isr_timer5,4);
     FM1_T5_PRD=1200u; /* 6 MHz / 1200 = 5 kHz, 454 matrix frames/s. */

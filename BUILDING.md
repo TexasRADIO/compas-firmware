@@ -51,3 +51,20 @@ complete backup of the connected FM-1.
 The optional browser build is freestanding WebAssembly. Put a compatible
 `clang` and `wasm-ld` on PATH, or set `COMPAS_WASM_CC` and `COMPAS_WASM_LD`
 explicitly, set the three release input paths above and run `COMPAS_CPS7=1 python3 tools/board-browser.py`. Run `node tests/live-player.mjs` and `node tests/live-rehearsal.mjs` to check the board and regenerate build/CDMX.cpform alongside build/Compas-1.5-Live.html. Those tools are not needed for the FM-1 package.
+
+### Stationary VOLUME regression
+
+Use the matching package and symbol file from the same build. For each
+language, run the following with the pinned fm1-live 0.5.1 emulator. Set
+LANG_CODE to en or es. The output path is a local JSON receipt.
+
+```sh
+python3 -B tools/board-master-boot.py "$EMULATOR" "$FWSC" "$SECTIONS" \
+  --language "$LANG_CODE" --out "build/master-$LANG_CODE.json"
+```
+
+The test parks the pot at time zero, before the first ADC read. It saves a
+changed Feel setting, reboots with the saved show, checks physical mute,
+tests a corrupt copy in temporary virtual flash and compares a later knob
+movement. A post-boot pot event alone cannot verify initial volume. The
+readings cover digital output and cannot establish analogue PA level.
