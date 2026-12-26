@@ -4,13 +4,13 @@
 typedef struct { uint32_t offset, frames; } Clip;
 #include "727.inc"
 extern const uint8_t compas_packed727[];
+enum { PACK727_GROUP=32 };
 typedef struct {
     const uint8_t *next;
-    uint32_t remaining;
-    int16_t sample;
-    uint8_t gain;
-    uint8_t sound;
-    uint8_t repeats;
+    uint32_t remaining, cache;
+    int32_t sample, delta;
+    uint8_t gain, sound, at, have;
+    int16_t group[PACK727_GROUP];
 } Player;
 
 int32_t board_dma[2][BOARD_WORDS] __attribute__((aligned(4)));
@@ -75,6 +75,10 @@ static uint8_t bass_style, bass_cut, bass_bite, overlays, overlay_hits, bass_hit
 static uint8_t overlay_levels[4], rack_controls[3];
 static uint32_t rack_pattern[RACK_SOUNDS], rack_pattern_accents[RACK_SOUNDS];
 static uint32_t record_pending[RACK_SOUNDS];
+/* Step-clock already spent inside a 12/8 grid step, whose second sixteenth
+ * has no grid line of its own. */
+static uint32_t rack_step_phase;
+static unsigned rack_steps(void) { return board_rack_steps(cp_status(CP_STEP_COUNT)); }
 static uint8_t record_armed;
 static uint8_t rack_sequence, rack_sequence_sound, active_rhythm, queued_rhythm;
 uint8_t board_rhythm_only, board_roll_mode;
@@ -157,11 +161,13 @@ static void begin(Player *player, unsigned sound, unsigned gain)
 {
     choke(sound);
     player->next = compas_packed727 + clips[sound].offset;
-    player->sample = 0;
+    player->sample = player->delta = 0;
+    player->cache = 0;
     player->remaining = clips[sound].frames;
     player->gain = (uint8_t)gain;
     player->sound = (uint8_t)sound;
-    player->repeats = 0;
+    player->have = 0;
+    player->at = PACK727_GROUP;
 }
 
 int board_note727(unsigned study, unsigned role, unsigned event, unsigned velocity)
@@ -175,28 +181,58 @@ int board_note727(unsigned study, unsigned role, unsigned event, unsigned veloci
     return 1;
 }
 
-/* Clips start at zero. Token zero repeats the previous sample for
- * the next byte's frame count. High-bit tokens carry absolute values. */
-static inline int32_t next727(Player *player)
+/* Lossless 727 stream, written by tools/pack727.py, which describes it. Bits
+ * wait left-aligned in the cache. A refill leaves at least 16, enough for any
+ * ordinary code, so only the rare 16-bit error needs a second one. */
+static __attribute__((noinline)) void fill727(Player *player)
 {
-    int32_t sample=player->sample;
-    if(player->repeats) --player->repeats;
-    else {
-        unsigned code=*player->next++;
-        if(code>=128u) sample=(int32_t)((code-128u)*256u+*player->next++)-16384;
-        else if(code) sample+=(int32_t)code-64;
-        else player->repeats=(uint8_t)(*player->next++-1u);
-        player->sample=(int16_t)sample;
+    const uint8_t *next=player->next;
+    uint32_t cache=player->cache;
+    int32_t sample=player->sample,delta=player->delta;
+    unsigned have=player->have;
+#define REFILL727() do { if(have<16u) { \
+        cache|=((uint32_t)next[0]<<8|next[1])<<(16u-have);next+=2;have+=16u; } } while(0)
+    REFILL727();
+    int32_t slope=-(int32_t)(cache>>31);
+    unsigned k=cache>>27&15u,limit=16u-k;
+    cache<<=5;have-=5u;
+    for(int16_t *out=player->group,*end=out+PACK727_GROUP;out!=end;++out) {
+        REFILL727();
+        unsigned zeros=(unsigned)__builtin_clz(cache|1u);
+        uint32_t code;
+        if(zeros<limit) {
+            cache<<=zeros;cache<<=1;
+            code=zeros<<k|cache>>1>>(31u-k);
+            cache<<=k;have-=zeros+1u+k;
+        } else {
+            cache<<=limit;have-=limit;
+            REFILL727();
+            code=cache>>16;cache<<=16;have-=16u;
+        }
+        delta=(delta&slope)+(int32_t)(code>>1^(0u-(code&1u)));
+        sample+=delta;
+        *out=(int16_t)sample;
     }
+#undef REFILL727
+    player->next=next;player->cache=cache;player->have=(uint8_t)have;
+    player->sample=sample;player->delta=delta;
+}
+/* One sample at the hit's gain, divided by 1<<shift and rounded toward zero as
+ * C division does. This runs for every voice on every frame: keep it inline and
+ * the group decoder out of line, or each sample pays for saving its registers. */
+static inline __attribute__((always_inline)) int32_t next727(Player *player,unsigned shift)
+{
+    if(player->at==PACK727_GROUP) { fill727(player);player->at=0; }
     --player->remaining;
-    return sample;
+    int32_t value=player->group[player->at++]*player->gain;
+    return (value+(value>>31&(int32_t)((1u<<shift)-1u)))>>shift;
 }
 
 int32_t board_sample727(unsigned role)
 {
     Player *player = &sequence[role];
     if (!player->remaining) return 0;
-    return next727(player) * player->gain / 128;
+    return next727(player,7);
 }
 void board_clear727(unsigned role) { sequence[role].remaining = 0; }
 int board_playing727(unsigned role) { return sequence[role].remaining != 0; }
@@ -429,15 +465,17 @@ static void load_rhythm(unsigned index)
 static void expression_schedule_step(unsigned step)
 {
     compas_schedule_clear(&expressive_schedule);
-    unsigned steps=cp_status(CP_STEP_COUNT),next=(step+1u)%steps;
-    uint32_t span=cp_status(CP_SAMPLE_RATE)*60u;
-    unsigned rate=cp_status(CP_SAMPLE_RATE),increment=cp_status(CP_TEMPO)*4u;
+    unsigned next=(step+1u)%rack_steps();
+    unsigned rate=cp_status(CP_SAMPLE_RATE),increment=cp_status(CP_TEMPO)*cp_board_steps_per_pulse();
+    uint32_t span=rate*60u*board_rack_unit(cp_status(CP_STEP_COUNT));
     unsigned gap=compas_flam_gap_frames(rate,span/increment,16)*increment;
     int8_t offsets[2][RACK_SOUNDS]={{0}};uint16_t flams[2]={0,0};
     for(unsigned i=0;i<active_take[1];++i) {
-        uint32_t word=cps7_timing_word(active_take,i);unsigned key=word&8191u;
-        unsigned target=key%32u,lane=key/32u;
+        /* The step is the low five bits of the first byte. Most of a full take
+         * belongs to other steps, so leave those before unpacking the word. */
+        unsigned target=active_take[18+3*i]&31u;
         if(target!=step && target!=next)continue;
+        uint32_t word=cps7_timing_word(active_take,i);unsigned lane=(word&8191u)/32u;
         unsigned ahead=target==next;
         offsets[ahead][lane]=(int8_t)compas_timing_tighten((int)((word>>13)&127u)-48,active_take[2]);
         if(word&(1u<<20))flams[ahead]|=1u<<lane;
@@ -463,6 +501,7 @@ static void expression_schedule_step(unsigned step)
 void board_expression_tick(uint32_t phase)
 {
     if(expressive_schedule.next>=expressive_schedule.count)return;
+    phase+=rack_step_phase;
     if(!rack_sequence || !cp_status(CP_PLAYING))return;
 #ifdef COMPAS_HANAN
     if(board_hanan_mode==HANAN_SOLO)return;
@@ -483,12 +522,17 @@ void board_expression_tick(uint32_t phase)
 #endif
 void board_sequence_step(unsigned step)
 {
+    rack_step_phase=0;
+    if(board_rack_unit(cp_status(CP_STEP_COUNT))==2u) {
+        /* Between two 12/8 grid lines the pending look-ahead keeps running. */
+        if(step&1u) { rack_step_phase=cp_status(CP_SAMPLE_RATE)*60u;return; }
+        step/=2u;
+    }
     if(queued_rhythm<BOARD_RHYTHM_PATTERNS && !paired_rhythm(queued_rhythm) && !(step%16u)) load_rhythm(queued_rhythm);
 #ifdef COMPAS_HANAN
     if(board_hanan_mode==HANAN_SOLO) return;
 #endif
     if(!rack_sequence) return;
-    if(step>=32u)return;
     if(!step) for(unsigned i=0;i<RACK_SOUNDS;++i) record_pending[i]=0;
 #ifdef COMPAS_CPS7
     if(active_take[1]) {expression_schedule_step(step);return;}
@@ -735,7 +779,7 @@ int32_t board_rack_sample(void)
     for(unsigned r=0;r<RACK_VOICES;++r) {
         Player *voice=&rack[r];
         if(voice->remaining)
-            sum+=next727(voice) * voice->gain / 512;
+            sum+=next727(voice,9);
     }
     return sum;
 }
@@ -1066,9 +1110,6 @@ static unsigned apply(BoardCommand cmd)
         return cp_command(cmd.command,cmd.a,cmd.b);
     case BOARD_REC:
         if(board_piano_selected || cmd.a>RACK_SOUNDS) return CP_RANGE;
-#ifdef COMPAS_CPS7
-        if(cmd.a && cp_status(CP_STEP_COUNT)!=16 && cp_status(CP_STEP_COUNT)!=32)return CP_RANGE;
-#endif
         record_armed=cmd.a!=0;
         if(record_armed) rack_sequence_sound=cmd.a-1u;
         return CP_OK;
@@ -1182,11 +1223,7 @@ static unsigned apply(BoardCommand cmd)
         board_rhythm_only=cmd.a==2;
         return CP_OK;
     case BOARD_SEQ_STEP: {
-        if(board_piano_selected || cmd.a>=RACK_SOUNDS || cmd.b>=32) return CP_RANGE;
-        /* The 727 format remains a historic 16/32-step grid.  Compound
-         * studies edit their six role lanes through CP_STEP instead. */
-        unsigned steps=cp_status(CP_STEP_COUNT);
-        if((steps!=16u && steps!=32u) || cmd.b>=steps) return CP_RANGE;
+        if(board_piano_selected || cmd.a>=RACK_SOUNDS || cmd.b>=rack_steps()) return CP_RANGE;
         if(paired_rhythm(queued_rhythm)) queued_clave=2;
         active_rhythm=queued_rhythm=BOARD_CUSTOM_RHYTHM;
         uint32_t bit=1u<<cmd.b;
@@ -1213,8 +1250,7 @@ static unsigned apply(BoardCommand cmd)
         active_take[2]=cmd.a;return CP_OK;
     case BOARD_HIT_OFFSET:
     case BOARD_HIT_FLAM: {
-        if(board_piano_selected || cmd.a>=32 || cmd.a>=cp_status(CP_STEP_COUNT) ||
-           (cp_status(CP_STEP_COUNT)!=16 && cp_status(CP_STEP_COUNT)!=32) ||
+        if(board_piano_selected || cmd.a>=rack_steps() ||
            !(rack_pattern[rack_sequence_sound]&(1u<<cmd.a)))return CP_RANGE;
         if((cmd.command==BOARD_HIT_OFFSET && cmd.b>96) ||
            (cmd.command==BOARD_HIT_FLAM && cmd.b>1))return CP_RANGE;
@@ -1454,18 +1490,22 @@ static uint32_t rhythm_crc(const uint8_t *p)
     }
     return ~crc;
 }
+static uint32_t rhythm_mask(unsigned steps) { return steps<32u?(1u<<steps)-1u:~0u; }
+/* Compas 1.4 saved a 12/8 song's 48 engine steps beside an always empty 727
+ * grid, then refused that count, and with it the whole show, at the next boot. */
+enum { RHYTHM_STEPS_14=48 };
 unsigned board_rhythm_export(uint8_t *bytes,unsigned size)
 {
     if(size!=BOARD_RHYTHM_BYTES) return CP_BAD_PROJECT;
     uint32_t lock=board_lock();
     if(board_piano_selected || fault) { board_unlock(lock); return CP_NO_ROLE; }
     bytes[0]='C';bytes[1]='7';bytes[2]='R';bytes[3]='1';
-    bytes[4]=(uint8_t)cp_status(CP_STEP_COUNT);
+    bytes[4]=(uint8_t)rack_steps();
     bytes[5]=(uint8_t)cp_status(CP_TEMPO);bytes[6]=(uint8_t)cp_status(CP_FEEL_VALUE);
     for(unsigned i=0;i<3;++i) bytes[7+i]=rack_controls[i];
     bytes[10]=rack_sequence;bytes[11]=rack_sequence_sound;
     for(unsigned i=12;i<16;++i) bytes[i]=0;
-    uint32_t mask=bytes[4]==16?0xffffu:~0u;
+    uint32_t mask=rhythm_mask(bytes[4]);
     for(unsigned i=0;i<RACK_SOUNDS;++i) {
         rhythm_write(bytes+16+8*i,rack_pattern[i]&mask);
         rhythm_write(bytes+20+8*i,rack_pattern_accents[i]&mask);
@@ -1477,16 +1517,14 @@ unsigned board_rhythm_export(uint8_t *bytes,unsigned size)
 static unsigned rhythm_validate(const uint8_t *bytes,unsigned size)
 {
     if(size!=BOARD_RHYTHM_BYTES || bytes[0]!='C' || bytes[1]!='7' || bytes[2]!='R' || bytes[3]!='1' ||
-       (bytes[4]!=16 && bytes[4]!=24 && bytes[4]!=32 && bytes[4]!=48) || bytes[5]<60 || bytes[5]>180 || bytes[6]>100 ||
+       (bytes[4]!=16 && bytes[4]!=24 && bytes[4]!=32 && bytes[4]!=RHYTHM_STEPS_14) || bytes[5]<60 || bytes[5]>180 || bytes[6]>100 ||
        bytes[7]>127 || bytes[8]>127 || bytes[9]>100 || bytes[10]>2 || bytes[11]>=RACK_SOUNDS ||
        bytes[12] || bytes[13] || bytes[14] || bytes[15] || rhythm_word(bytes+136)!=rhythm_crc(bytes))
         return CP_BAD_PROJECT;
+    uint32_t mask=bytes[4]==RHYTHM_STEPS_14?0:rhythm_mask(bytes[4]);
     for(unsigned i=0;i<RACK_SOUNDS;++i) {
         uint32_t hits=rhythm_word(bytes+16+8*i),accents=rhythm_word(bytes+20+8*i);
-        /* SAVE writes a 6/8 or 12/8 song's own 24 or 48 steps beside a 727
-         * grid that is always empty. Refusing them lost the show at boot. */
-        unsigned compound=bytes[4]==24 || bytes[4]==48;
-        if((accents&~hits) || (bytes[4]==16 && (hits>>16)) || (compound && hits)) return CP_BAD_PROJECT;
+        if((accents&~hits) || (hits&~mask)) return CP_BAD_PROJECT;
     }
     return CP_OK;
 }
@@ -1497,7 +1535,7 @@ unsigned board_rhythm_import(const uint8_t *bytes,unsigned size)
     uint32_t lock=board_lock();
     unsigned error=fault?BOARD_FAULT:queued || stop?CP_BUSY:
         cp_status(CP_PLAYING)?CP_STOP_FIRST:board_piano_selected?CP_NO_ROLE:
-        cp_status(CP_STEP_COUNT)!=bytes[4]?CP_RANGE:CP_OK;
+        rack_steps()!=board_rack_steps(bytes[4])?CP_RANGE:CP_OK;
     if(!error) {
 #ifdef COMPAS_CPS7
         cps7_timing_empty(active_take);
@@ -1616,7 +1654,8 @@ unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size)
             for(unsigned i=141;i<BOARD_RHYTHM_SLOT_BYTES;++i) if(b[i]) return CP_BAD_PROJECT;
         } else {
             if(!song || song_piano(song) || rhythm_validate(b,140) ||
-               song->project[6]>=sizeof groove_steps || b[4]!=groove_steps[song->project[6]] ||
+               song->project[6]>=sizeof groove_steps ||
+               (b[4]!=groove_steps[song->project[6]] && b[4]!=board_rack_steps(groove_steps[song->project[6]])) ||
                b[5]!=song->project[7] || b[6]!=song->project[8] ||
                (b[140]>=BOARD_RHYTHM_PATTERNS && b[140]!=BOARD_CUSTOM_RHYTHM) ||
                b[141]>BASS_ACID || b[142]>100 || b[143]>100 || b[144]>15 ||
@@ -1627,6 +1666,10 @@ unsigned board_rhythm_slots_load(const uint8_t *bytes,unsigned size)
     uint32_t lock=board_lock();
     if(cp_status(CP_PLAYING) || queued || stop || fault) { board_unlock(lock);return CP_BUSY; }
     for(unsigned i=0;i<size;++i) ((uint8_t *)rhythm_slots)[i]=bytes[i];
+    for(unsigned slot=0;slot<SET_SLOTS;++slot) {
+        uint8_t *b=rhythm_slots[slot].bytes;
+        if(b[4]==RHYTHM_STEPS_14) { b[4]=(uint8_t)board_rack_steps(b[4]);rhythm_write(b+136,rhythm_crc(b)); }
+    }
     board_unlock(lock);return CP_OK;
 }
 

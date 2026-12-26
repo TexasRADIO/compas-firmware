@@ -21,6 +21,7 @@ python3 tools/score.py
 python3 tools/board-piano.py
 python3 tools/board-set.py
 python3 tools/standin-bank.py "$out"
+CC="$cc" python3 -B tests/test_board_pack727.py
 
 exports="encoders boot song_title cue input master audio snapshot snapshot_size read_view splash draw
  set_buffer set_size playing pull_saved_set update_set_display rhythm_buffer rhythm_size rhythm_export

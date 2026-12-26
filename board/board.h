@@ -91,7 +91,14 @@ static inline unsigned board_roll_rate(BoardView v)
 { return v.piano?ROLL_OFF:v.rack_live&7u; }
 static inline unsigned board_recording(BoardView v)
 { return !v.piano && (v.rack_live&8u); }
+/* The 727 grid holds 32 steps. A 6/8 phrase has 24 sixteenths, one grid step
+ * each. A 12/8 phrase has 48, so its grid steps are eighths: 12 a bar in both. */
+static inline unsigned board_rack_unit(unsigned engine_steps) { return engine_steps>32u?2u:1u; }
+static inline unsigned board_rack_steps(unsigned engine_steps) { return engine_steps/board_rack_unit(engine_steps); }
+/* Nearest 727 grid step to the playhead; cp_board_played_offset() is the
+ * distance to it, in 1/96 of a grid step. */
 unsigned cp_board_nearest_step(void);
+unsigned cp_board_steps_per_pulse(void);
 extern uint8_t board_roll_mode;
 extern uint8_t board_rhythm_only;
 static inline int board_drums_only(void)

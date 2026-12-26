@@ -1641,9 +1641,31 @@
    "max": 18
   },
   {
+   "id": "rack.steps_a12",
+   "en": "STEPS 01-12",
+   "es": "PASOS 01-12",
+   "scale": 1,
+   "where": [
+    "board/stage.c:661"
+   ],
+   "kind": "label",
+   "max": 18
+  },
+  {
    "id": "rack.steps_b",
    "en": "STEPS 17-32",
    "es": "PASOS 17-32",
+   "scale": 1,
+   "where": [
+    "board/stage.c:661"
+   ],
+   "kind": "label",
+   "max": 18
+  },
+  {
+   "id": "rack.steps_b12",
+   "en": "STEPS 13-24",
+   "es": "PASOS 13-24",
    "scale": 1,
    "where": [
     "board/stage.c:661"
@@ -5143,60 +5165,6 @@
    ],
    "kind": "label",
    "note": "1.3 mixer on a score: only TEMPO and SPEED apply"
-  },
-  {
-   "id": "compound.727-only",
-   "en": "727 4/4 ONLY",
-   "es": "727 SOLO 4/4",
-   "max": 20,
-   "scale": 1,
-   "where": ["board/panel.c"],
-   "kind": "label"
-  },
-  {
-   "id": "compound.727-grid",
-   "en": "727 4/4 STEP GRID",
-   "es": "REJILLA 727 4/4",
-   "max": 19,
-   "scale": 2,
-   "where": ["board/stage.c"],
-   "kind": "label"
-  },
-  {
-   "id": "compound.role-step",
-   "en": "COMPOUND: ROLE STEP",
-   "es": "COMPÁS: PASO ROL",
-   "max": 19,
-   "scale": 1,
-   "where": ["board/stage.c"],
-   "kind": "label"
-  },
-  {
-   "id": "compound.edit-68",
-   "en": "USE EDIT FOR 6/8",
-   "es": "EDITA EN 6/8",
-   "max": 19,
-   "scale": 1,
-   "where": ["board/stage.c"],
-   "kind": "label"
-  },
-  {
-   "id": "compound.patterns-128",
-   "en": "OR 12/8 PATTERNS",
-   "es": "O PATRONES 12/8",
-   "max": 19,
-   "scale": 1,
-   "where": ["board/stage.c"],
-   "kind": "label"
-  },
-  {
-   "id": "compound.rack-hint",
-   "en": "COMPOUND / EDIT ROLE",
-   "es": "COMPÁS / EDITA ROL",
-   "max": 24,
-   "scale": 1,
-   "where": ["board/stage-rack.inc"],
-   "kind": "label"
   }
  ]
 }

@@ -20,6 +20,7 @@ function keyPresentation(bytes,catalog) {
   const [parts,upper,pads,active,queued,enabled]=Array.from({length:6},(_,i)=>d.getUint32(bytes.length-32+i*4,true));
   const study=catalog[v[1]], score=catalog.find(s=>s.piano===v[31]);
   const band=[0,5,6].includes(page), rack=page===3, steps=rack&&edit;
+  const stepKeys=steps&&pads===0xfff?12:16; // one 6/8 or 12/8 bar, or one 4/4 bar
   const list=computerKeys.map((shortcut,i)=>{
     const bit=1<<i;
     let kind='unused',label='—',name='Unused',color='#6b5c7a',on=false,current=false,next=false;
@@ -49,7 +50,7 @@ function keyPresentation(bytes,catalog) {
         name=v[31]?['Melody guide','Hold current phrase','Bolero percussion'][n]:['Conga layer','Maraca layer','Timbal layer','Bell layer','Bass'][n];
         on=!!(enabled&bit);
       } else if(pads&bit) drum(i<7?i:i-11);
-    } else if(rack && i<16 && !(steps&&v[31])) {
+    } else if(rack && i<stepKeys && !(steps&&v[31])) {
       if(steps) {
         kind='step';label=String(bar+i+1);name=`Step ${bar+i+1}`;
         on=!!(enabled&bit);current=!!(active&bit);next=!!(queued&bit);
@@ -81,8 +82,8 @@ function keyPresentation(bytes,catalog) {
   });
   const scoreHint='White keys: song sections. '+(v[38]?'Upper keys: guide and hold. ':'Second upper key: hold. ')+(v[73]?'Third upper key: bolero. ':'')+'Drums at either side.';
   const hint=band?(v[31]?scoreHint:'Six centre white keys: song parts. Upper keys: layers and bass. Drums at either side.'):
-    steps&&edit===2?'First 16 keys select a step. Knobs: sound, step, offset, Tighten. SEL toggles flam. SEQ returns to pads.':
-    steps?'First 16 keys: steps. KNOB1 chooses the sound. OCT− / OCT+ changes bar.':
+    steps&&edit===2?`First ${stepKeys} keys select a step. Knobs: sound, step, offset, Tighten. SEL toggles flam. SEQ returns to pads.`:
+    steps?`First ${stepKeys} keys: steps. KNOB1 chooses the sound. OCT− / OCT+ changes bar.`:
     rack?(v[31]?'First 15 keys: live 727 sounds. Key 16: accent.':
       'First 15 keys: 727 sounds. ARP rolls, REC records the selected lane and SEQ edits steps. Key 16: accent.'):
     page===7?'KNOB4 is Kumbia LEVEL. OCT− / OCT+ changes the sample CLOCK in Hz. Keys 1–4 play sounds; 5–8 or PRESETS cue patterns. FX selects Off, Layer or Drums Only.':

@@ -90,7 +90,7 @@ unsigned bench_timing_command(unsigned command,unsigned a,unsigned b)
 unsigned bench_timing_state(void)
 {
     BoardView v=board_view(0);
-    return v.rack_sequence_sound|cp_status(CP_STEP_COUNT)<<8|(unsigned)v.result<<16|
+    return v.rack_sequence_sound|board_rack_steps(cp_status(CP_STEP_COUNT))<<8|(unsigned)v.result<<16|
            (board_recording(v)?1u<<24:0u)|(v.piano?1u<<25:0u)|((unsigned)panel_lang<<26);
 }
 #endif

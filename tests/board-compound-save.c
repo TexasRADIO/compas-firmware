@@ -31,8 +31,8 @@ int main(void)
         uint8_t *slot=old_rhythms+5*BOARD_RHYTHM_SLOT_BYTES;
         for(unsigned bad=0;bad<3;++bad) {
             memcpy(old_rhythms,new_rhythms,sizeof old_rhythms);
-            if(bad==0) slot[16]|=1;                            /* a hit in an empty grid */
-            else slot[4]=(uint8_t)(bad==1?32:72-steps);        /* another meter's count */
+            if(bad==0) slot[19]|=1;                            /* a hit beyond 24 steps */
+            else slot[4]=(uint8_t)(bad==1?32:16);        /* another meter's count */
             fix_crc(slot);
             assert(board_rhythm_slots_load(old_rhythms,sizeof old_rhythms)==CP_BAD_PROJECT);
             verify_state(new_set,new_rhythms);

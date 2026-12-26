@@ -25,7 +25,11 @@ void panel_master(Panel *panel, int32_t raw);
 unsigned panel_beats(unsigned study);
 unsigned panel_beat_position(unsigned study,unsigned step);
 /* The 727 keeps its historic 16/32-step grid; compound role editing is separate. */
-unsigned panel_rack_edit_supported(unsigned study);
+/* The 727 grid of a groove: its steps, the steps on one page (one bar), and
+ * the grid step under an engine position. */
+unsigned panel_rack_steps(unsigned study);
+unsigned panel_rack_width(unsigned study);
+unsigned panel_rack_position(unsigned study,unsigned position);
 unsigned panel_has_bass(BoardView view);
 const char *panel_title(BoardView view);
 const char *panel_root_name(unsigned root);
