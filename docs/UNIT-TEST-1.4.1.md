@@ -37,7 +37,7 @@ They build from `9b44aa7` as in BUILDING.md, with version `1.4.1-rc2`.
 8. Switch off and on. **Pass:** the slot still has the tempo from step 2.
 9. Hold **GLO** the same way. **Pass:** SET SAVED, and the new tempo is back.
 
-Over USB, last: install Big Beat 160 with the normal updater, then install this
+Over USB, last: install Big Beat 161 with the normal updater, then install this
 package again from Big Beat. **Pass:** both installs finish without the
 recovery keys.
 
@@ -51,7 +51,7 @@ as it is.
   the same run.
 - Undo, power-on, redo, a save after an undo, and undo of the first save, on
   both packages and both flash chips (`tools/board-undo-emu.py`).
-- The update code accepts the Big Beat 160, BB1 2.4, BB-BOB R51 and Telegram 101
+- The update code accepts the Big Beat 160 and 161, BB1 2.4, BB-BOB R51 and Telegram 101
   FM-1 packages, and refuses the two SMK-37 packages tried; Big Beat's accepts
   both of these (`tests/board-ota.c`, on the computer).
 - Both packages boot, play, stop, save and recall, and pass the package guards.
