@@ -139,7 +139,7 @@ static void bass_line(BoardView v,unsigned pump)
     paint(102,149,134,38,INK);
     print(105,149,29,"LINE",1,MINT,INK,0);
     print(137,149,24,"KEY",1,DIM2,INK,0);
-    print(161,149,18,panel_root_name(board_root(v)),1,DIM2,INK,0);
+    print(panel_lang?167:161,149,18,panel_root_name(board_root(v)),1,DIM2,INK,0); /* TONO is one letter longer */
     unsigned count=panel_beats(v.study)*2u;
     unsigned pos=v.position&(count-1u);
     for(unsigned i=0;i<count;++i) {

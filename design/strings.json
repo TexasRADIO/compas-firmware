@@ -284,13 +284,13 @@
   {
    "id": "tab.step",
    "en": "STEP",
-   "es": "PASOS",
+   "es": "PASO",
    "scale": 1,
    "where": [
-    "board/panel.c:471"
+    "board/stage.c"
    ],
-   "kind": "hidden",
-   "note": "panel_face row 0-2 or 7: not drawn on any screen.",
+   "kind": "label",
+   "note": "Knob 2 on the 727 timing page: the chosen step.",
    "max": 5
   },
   {
