@@ -17,6 +17,9 @@ have not saved are dropped.
 tries again before giving up on a saved show. The updater refuses a package made
 for the SMK-37.
 
+**Fixed: the Spanish BASS page.** The key had run into the word before it
+(TONOC). It now reads TONO C.
+
 Everything else sounds and plays as in 1.4.
 
 **Installing firmware clears the unit's saved shows.** That includes a show 1.4
@@ -39,6 +42,9 @@ pierde lo que no hayas guardado.
 **Arranque y actualizaciones más seguros.** Si la memoria falla una vez al
 encender, Compás vuelve a leerla antes de descartar un show. El actualizador
 rechaza un paquete hecho para el SMK-37.
+
+**Corregido: la página BAJO.** El tono aparecía pegado a la palabra (TONOC).
+Ahora se lee TONO C.
 
 Lo demás suena y se toca igual que en 1.4.
 

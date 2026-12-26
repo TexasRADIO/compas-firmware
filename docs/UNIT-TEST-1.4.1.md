@@ -1,14 +1,14 @@
-# Unit test for Compás 1.4.1 RC2
+# Unit test for Compás 1.4.1 RC3
 
 Not yet run. About eight minutes, on an FM-1 that holds nothing worth keeping:
 installing clears its saved shows.
 
 | Package | SHA-256 |
 |---|---|
-| `compas-1.4.1-rc2-en.fwsc` | `82b6914c46ff452106500e9a44b1094b9c9d3424128ea4a3dbf0e6f8688da405` |
-| `compas-1.4.1-rc2-es.fwsc` | `8f641b3ca94828c383a8432a36139c217598b6c87e1e4c1a7dba0bb256a9cd48` |
+| `compas-1.4.1-rc3-en.fwsc` | `f667b15e8253d728246fa34c804bcaf5a4016075b45ce3a7dd0ddf492accfb04` |
+| `compas-1.4.1-rc3-es.fwsc` | `a4a9f19a4863af70a0195bc4dc6ebc43cdda0c4ea998f0d60922c98c6cad7009` |
 
-They build from `9b44aa7` as in BUILDING.md, with version `1.4.1-rc2`.
+They build from `3bf5359` as in BUILDING.md, with version `1.4.1-rc3`.
 
 ## Over USB
 
