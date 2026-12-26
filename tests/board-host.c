@@ -378,7 +378,9 @@ static void verify_conductor(void)
     put(CP_BPM,180,0); callback();
     for(unsigned i=0;i<940;++i) callback();
     assert(board_view(0).part==PART_VERSE_B);
-    assert(board_groove_section(0,32,2)==0 && board_groove_section(16,32,2)==1);
+    assert(board_groove_section(0,32,0)==0 && board_groove_section(16,32,0)==1);
+    assert(board_groove_section(0,32,2)==2 && board_groove_section(16,32,2)==2);
+    assert(board_groove_section(0,32,1)==1 && board_groove_section(16,32,1)==1);
     panel_input(&panel,0,1u<<PANEL_END_A4,neutral); callback();
     for(unsigned i=0;i<1200 && board_view(0).part!=PART_END;++i) callback();
     assert(board_view(0).part==PART_END && board_view(0).playing);

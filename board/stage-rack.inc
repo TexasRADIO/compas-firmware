@@ -77,8 +77,12 @@ static void rack_ring(unsigned cx,unsigned cy,unsigned rx,unsigned ry,uint16_t i
     }
 }
 
-static void rack_header(BoardView v,unsigned sound)
+static void rack_header(const Panel *p,BoardView v,unsigned sound)
 {
+    (void)p;
+#ifdef COMPAS_CPS7
+    if(panel_models(p))sound=p->rack_sound;
+#endif
     unsigned last=sound&15u, roll=board_roll_rate(v);
     uint16_t color=pad_colors[last];
     paint(0,24,240,23,PLUM);
@@ -87,6 +91,16 @@ static void rack_header(BoardView v,unsigned sound)
     static const char *const times[]={"","x8","x8T","x16","x32"};
     /* The subtitle goes first: its blank accent rows (y 40-41) lie under the
      * name's last two rows, so the name must paint after it. */
+#ifdef COMPAS_CPS7
+    if(panel_models(p)) {
+        unsigned family=board_model_mask(last);
+        const char *help=!family?"727 ONLY / OCT+ PADS":
+            drawing_drums[0]&family?"OCT- 727 / OCT+ PADS":"OCT- SYN / OCT+ PADS";
+        print(5,40,144,help,1,MINT,PLUM,0);
+    } else if(!roll && v.next_groove>=BOARD_GROOVE_PRESETS)
+        print(5,40,144,"OCT+ SOUND / SEQ EDIT",1,DIM2,PLUM,0);
+    else
+#endif
     if(roll) print(5,40,144,times[roll],1,CYAN,PLUM,0);
     else if(v.next_groove<BOARD_GROOVE_PRESETS)
         print(5,40,144,board_groove_title(v.next_groove),1,PINK,PLUM,0);
@@ -123,7 +137,18 @@ static void rack_pads(const Panel *p,BoardView v,unsigned press,unsigned ripple,
         paint(x+inset,y+inset,55u-2u*inset,2,ink);
         if(ripple&bit)
             rack_ring(x+27u,y+14u,down?17u:25u,down?9u:12u,down?CREAM:shaded(ink,70));
+#ifdef COMPAS_CPS7
+        /* Attack, rebound, rest. Reuse the two existing ripple deadlines.
+         * Labels and the pad frame remain anchored throughout. */
+        if(board_model_mask(i)&drawing_drums[0])paint(x+5,y+3,10,2,MINT);
+        unsigned recoil=down?16u:(ripple&bit)?12u:14u;
+        rack_icon(i,x+12u,y+recoil,down?INK:ink,paper);
+#else
         rack_icon(i,x+12u,y+14u+inset,down?INK:ink,paper);
+#endif
+#ifdef COMPAS_CPS7
+        inset=0;
+#endif
         print(x+24,y+4+inset,30,i==0?lang_bongo_hi[panel_lang]:i==1?lang_bongo_lo[panel_lang]:top[i],1,text,paper,0);
         print(x+24,y+13+inset,30,bottom[i],1,text,paper,0);
         char key[]={rack_shortcuts[i],0};

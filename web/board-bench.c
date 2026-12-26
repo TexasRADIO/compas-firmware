@@ -40,6 +40,9 @@ static void lcd_fill(unsigned x,unsigned y,unsigned w,unsigned h,uint16_t pixel)
 }
 #ifdef COMPAS_CPS7
 #define STAGE_TIMING_VIEW(p) snapshot.timing
+static uint8_t display_drums[5]={0,50,50,50,50};
+#define STAGE_DRUM(i) display_drums[i]
+uint8_t *bench_display_drums(void){return display_drums;}
 #endif
 #include "../board/stage.c"
 
@@ -215,8 +218,9 @@ void bench_read_view(void)
     snapshot.keys=panel_keys(&panel,snapshot.view);
     snapshot.rack=board_rack_feedback();
 #ifdef COMPAS_CPS7
+    for(unsigned j=0;j<5;j++)display_drums[j]=(uint8_t)board_drum_setting(j);
     snapshot.timing_magic=0x31545043u; /* CPT1: versioned trailing snapshot */
-    snapshot.timing=board_timing_view(panel.rack_sound,panel.timing_step);
+    snapshot.timing=board_timing_view(panel.rack_sound,panel_step(&panel));
 #endif
 }
 uint16_t *bench_splash(void) { splash(); return glass; }
@@ -236,3 +240,25 @@ uint16_t *bench_draw(uint32_t time)
     while(stage_work()) {}
     return glass;
 }
+
+#ifdef COMPAS_CPS7
+static uint8_t form_buffer[4+128*8], live_status[BOARD_LIVE_BYTES];
+uint8_t *bench_form_buffer(void) { return form_buffer; }
+unsigned bench_form_read(void) { return board_form_read(form_buffer); }
+unsigned bench_form_load(unsigned bytes) { return board_form_load(form_buffer,bytes); }
+uint8_t *bench_live_view(void)
+{
+    board_live_status(live_status);
+    live_status[21]=(uint8_t)cp_status(CP_STUDY_ID);
+    live_status[22]=(uint8_t)cp_status(CP_PLAYING);
+    live_status[23]=board_view(0).piano;
+    return live_status;
+}
+unsigned bench_live(unsigned kind,unsigned a,unsigned b)
+{
+    static const uint8_t verbs[]={BOARD_PART,CP_SECTION,BOARD_LIVE,BOARD_DRUM,BOARD_RACK,
+                                 BOARD_GROOVE_CUE,CP_FILL,CP_START,CP_STOP,BOARD_OVERLAY,CP_BPM};
+    if(kind>=sizeof verbs || a>255 || b>255)return CP_RANGE;
+    return board_submit((BoardCommand){verbs[kind],(uint8_t)a,(uint8_t)b});
+}
+#endif

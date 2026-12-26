@@ -28,7 +28,7 @@ if hanan:
     exports.extend(("kit_restore", "kit_level"))
 expressive = os.environ.get("COMPAS_CPS7") == "1"
 if expressive:
-    exports.extend(("timing_buffer", "timing_size", "take", "timing_command", "timing_state", "conductor"))
+    exports.extend(("timing_buffer", "timing_size", "take", "timing_command", "timing_state", "conductor", "live", "live_view", "display_drums", "form_buffer", "form_read", "form_load"))
 subprocess.run([clang,"--target=wasm32","-fuse-ld=lld","-Oz","-std=c11","-Wall","-Wextra","-Werror",
                 "-Wno-unused-function","-ffreestanding","-fno-builtin","-nostdlib","-DCOMPAS_BOARD","-DCOMPAS_EMU_STORE","-DCOMPAS_BENCH_PRE_OUTPUT",
                 *(["-DCOMPAS_HANAN"] if hanan else []),
@@ -130,6 +130,10 @@ for key, name, _, filename in profiles:
         page = page.replace('<fieldset><legend>Your 727 rhythms</legend>', credit + '<fieldset><legend>Your 727 rhythms</legend>')
     (root/"build"/filename).write_text(page)
     if expressive and key == "factory":
+        live = page.replace('<main>', (root/'web/live.html').read_text()+'<main>',1)
+        live = live.replace('</script>', '\nconst liveStudies='+json.dumps([a['short'] for a in json.loads((root/'src/score.json').read_text())['studies'] if not a.get('testOnly')],ensure_ascii=False)+';\n'+(root/'web/live.mjs').read_text()+'\n</script>',1)
+        live = live.replace("Compás · Sonidero board bench","Compás · En vivo 1.5").replace("Compás · Sonidero</h1>","Compás <small>EN VIVO / 1.5</small></h1>").replace("1.4 review","1.5 preview").replace("revisión 1.4","vista previa 1.5")
+        (root/"build"/"Compas-1.5-Live.html").write_text(live)
         for language, code in ((0, "en"), (1, "es")):
             (root/"build"/f"Compas-1.4-Review-{code}.html").write_text(
                 page.replace("const startupSet=", f"const startupLanguage={language};\nconst startupSet=", 1))
@@ -141,6 +145,8 @@ for key, name, _, filename in profiles:
 
 (root/"build"/"Start Compas.html").write_text((root/"web/rehearsal-hub.html").read_text())
 pages = [root/"build"/filename for _,_,_,filename in profiles if filename]
+if expressive:
+    pages.append(root/"build"/"Compas-1.5-Live.html")
 if hanan:
     pages.append(root/"build"/"Compas-Kumbia.html")
 subprocess.run([sys.executable,"tools/check-browser-pages.py",*map(str,pages)],check=True)

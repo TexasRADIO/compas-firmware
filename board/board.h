@@ -32,6 +32,7 @@ enum { BOARD_FX=BOARD_REC+6 };
 /* Compás 1.3 FRENO (vinyl brake): REBAJADA turned past its slowest setting
  * ramps the band's varispeed down to a stop; the speed returns for the next PLAY. */
 enum { BOARD_BRAKE=BOARD_REC+7 };
+enum { BOARD_DRUM=BOARD_REC+12, BOARD_LIVE };
 enum { BOARD_HANAN_LEVEL=BOARD_REC+8 };
 #ifdef COMPAS_CPS7
 enum { BOARD_TIGHTEN=BOARD_REC+9, BOARD_HIT_OFFSET, BOARD_HIT_FLAM };
@@ -46,9 +47,9 @@ enum { BASS_ENSEMBLE, BASS_ACID };
 enum { PART_INTRO, PART_VERSE_A, PART_VERSE_B, PART_CHORUS, PART_BREAK, PART_END, PART_NONE };
 static inline unsigned board_part_energy(unsigned part,unsigned fallback)
 {
-    if(part==PART_NONE) return fallback;
-    if(part==PART_CHORUS) return 1;
-    return part==PART_BREAK || part==PART_END ? 2u : 0u;
+    /* Energy is a separate performance setting, including on the chorus. */
+    (void)part;
+    return fallback;
 }
 enum { BOARD_FAULT=8, BOARD_QUEUE_FULL, BOARD_EMPTY, BOARD_SESSION, BOARD_SAVED, BOARD_UNDONE };
 enum { BOARD_BASS_LINE_ROLE=CP_ROLES };
@@ -201,6 +202,20 @@ void board_mix_clip(void);
 int board_song_boundary(unsigned completed_phrase);
 void board_groove_bar(void);
 void cp_board_section(unsigned section);
+#ifdef COMPAS_CPS7
+void board_live_step(unsigned step,unsigned steps);
+unsigned board_saludo_velocity(unsigned study,unsigned role,unsigned value);
+unsigned board_form_read(uint8_t *out);
+unsigned board_form_load(const uint8_t *data,unsigned size);
+enum { BOARD_LIVE_BYTES=43, BOARD_MODEL_SETTINGS=5 };
+void board_live_status(uint8_t *out);
+unsigned board_drum_setting(unsigned index);
+static inline unsigned board_model_mask(unsigned sound)
+{
+    return sound<2?1:sound<=4?2:sound<=6?4:sound<=8?8:0;
+}
+unsigned board_stage_event(unsigned study,unsigned role,unsigned step,unsigned steps,unsigned hit);
+#endif
 void cp_board_root(unsigned root);
 void cp_board_clave(unsigned direction);
 extern uint8_t board_piano_selected;

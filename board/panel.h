@@ -12,6 +12,10 @@ typedef struct {
     uint32_t held, part_at;
     uint8_t last_part, stop_epoch, rack_edit, timing_step;
 } Panel;
+/* Bits 0..4 store the step. Bit 7 only belongs to the pad page. */
+enum { PANEL_MODEL_FLAG=128 };
+static inline unsigned panel_models(const Panel *p) {return p->timing_step&PANEL_MODEL_FLAG;}
+static inline unsigned panel_step(const Panel *p) {return p->timing_step&31u;}
 typedef struct {
     uint32_t parts, upper, pads, active, queued, enabled;
 } PanelKeys;

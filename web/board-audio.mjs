@@ -13,11 +13,21 @@ class BoardAudio {
     this.language=language===1?1:0;
     this.use(this.newBoard(preparedSet,preparedRhythms,startupHanan,preparedTiming));
     if(standbySong) this.board.bench_cue(standbySong);
-    this.frames=0;
+    this.frames=0;this.peak=0;
     this.dirty=true;
   }
   receive(m) {
-    if(m.saveShow) {
+    if(m.performance && this.board.bench_live) {
+      const code=this.board.bench_live(...m.performance);
+      if(code)this.publish({liveError:code});
+    } else if(m.readForm && this.board.bench_form_read) {
+      const n=this.board.bench_form_read();
+      this.publish({form:new Uint8Array(this.board.memory.buffer,this.board.bench_form_buffer(),n).slice()});
+    } else if(m.writeForm && this.board.bench_form_load) {
+      if(m.writeForm.length>1028)return this.publish({liveError:5});
+      new Uint8Array(this.board.memory.buffer,this.board.bench_form_buffer(),m.writeForm.length).set(m.writeForm);
+      this.publish({formResult:this.board.bench_form_load(m.writeForm.length)});
+    } else if(m.saveShow) {
       this.pendingShow=true;
     } else if (m.rhythmAction) {
       this.pendingRhythm=m;
@@ -159,6 +169,8 @@ class BoardAudio {
       this.publish({rhythmResult,rhythmAction:request.rhythmAction,rhythmPayload},rhythmPayload?[rhythmPayload.buffer]:[]);
       this.dirty=true;
     }
+    if(this.board.bench_live_view)for(let i=0;i<out[0].length;i++)
+      this.peak=Math.max(this.peak,Math.abs(out[0][i]),Math.abs(out[1][i]));
     this.frames+=out[0].length;
     if(this.dirty || this.frames>=15*128) {
       this.dirty=false;
@@ -173,7 +185,9 @@ class BoardAudio {
         const take=new Uint8Array(this.board.memory.buffer,this.board.bench_take(),this.board.bench_timing_size()).slice();
         const takeState=this.board.bench_timing_state();this.language=takeState>>>26&1;
         const conductor=this.board.bench_conductor?new Uint8Array(this.board.memory.buffer,this.board.bench_conductor(),18).slice():undefined;
-        this.publish({take,takeState,conductor},conductor?[take.buffer,conductor.buffer]:[take.buffer]);
+        const live=this.board.bench_live_view?new Uint8Array(this.board.memory.buffer,this.board.bench_live_view(),43).slice():undefined;
+        const peak=this.peak;this.peak=0;
+        this.publish({take,takeState,conductor,live,peak},conductor?[take.buffer,conductor.buffer]:[take.buffer]);
       }
       const state=new Uint8Array(this.board.memory.buffer,this.board.bench_snapshot(),
                                  this.board.bench_snapshot_size()).slice();

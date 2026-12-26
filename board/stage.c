@@ -662,8 +662,12 @@ static void step_face(const Panel *p,BoardView v)
 
 #ifdef COMPAS_CPS7
 static BoardTimingView drawing_timing;
+static const uint8_t *drawing_drums;
+#ifndef STAGE_DRUM
+#define STAGE_DRUM(i) board_drum_setting(i)
+#endif
 #ifndef STAGE_TIMING_VIEW
-#define STAGE_TIMING_VIEW(p) board_timing_view((p)->rack_sound,(p)->timing_step)
+#define STAGE_TIMING_VIEW(p) board_timing_view((p)->rack_sound,panel_step(p))
 #endif
 #endif
 static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,BoardView old,unsigned old_slot,unsigned old_sound,unsigned hot,const uint8_t fx[FX_PARAMS])
@@ -701,7 +705,12 @@ static void footer(const Panel *p, unsigned page,BoardView v,unsigned redraw,Boa
             max[1]=180;
         }
 #ifdef COMPAS_CPS7
-        if(p->rack_edit==2) {
+        if(panel_models(p)) {
+            static const char *const names[]={"TUNE","BODY","EDGE","DAMP"};
+            for(unsigned j=0;j<4;j++){
+                labels[j]=names[j];val[j]=drawing_drums[1+j];max[j]=100;
+            }
+        } else if(p->rack_edit==2) {
             labels[1]="STEP";labels[2]="OFFSET";labels[3]="TIGHT";
             val[1]=p->timing_step+1u;val[2]=drawing_timing.offset;val[3]=drawing_timing.tighten;
             max[1]=panel_rack_width(v.study)==12u?24:32;max[2]=96;max[3]=100;
@@ -1033,6 +1042,7 @@ typedef struct {
     uint8_t fx[FX_PARAMS];       /* Compás 1.2 effect amounts (board_fx_view) */
 #ifdef COMPAS_CPS7
     BoardTimingView timing;
+    uint8_t drums[BOARD_MODEL_SETTINGS];
 #endif
 } StageModel;
 static StageModel model;
@@ -1182,7 +1192,7 @@ static void clock_face(const StageModel *m)
 static void stage_paint(const StageModel *m)
 {
 #ifdef COMPAS_CPS7
-    drawing_timing=m->timing;
+    drawing_timing=m->timing;drawing_drums=m->drums;
 #endif
     const Panel *p=&m->panel;
     BoardView v=m->view;
@@ -1216,7 +1226,7 @@ static void stage_paint(const StageModel *m)
     if(page==PANEL_RACK && visible(0,24,240,164)) {
         if(p->rack_edit) rack_editor(p,v);
         else {
-            if(visible(0,24,240,25)) rack_header(v,m->rack_last);
+            if(visible(0,24,240,25)) rack_header(p,v,m->rack_last);
             if(visible(0,49,240,118)) rack_pads(p,v,m->rack_press,m->rack_ripple,m->rack_cut,m->rack_last);
             if(visible(0,169,240,17)) rack_loop(v);
         }
@@ -1334,7 +1344,7 @@ static void stage_paint(const StageModel *m)
                     v.pending<3?energies[v.pending]:board_next_root(v)<12?(v.piano?"TRANSPOSE":"KEY CHANGE"):board_next_clave(v)<2?"CLAVE CHANGE":"";
                 print(5,71,page==PANEL_HOME && !v.piano?112:180,v.playing?current:"READY",2,v.playing?CYAN:GOLD,INK,PINK);
                 if(page==PANEL_HOME && !v.piano) energy_gauge(v,m->beat);
-                print(5,94,132,motion.kind==MOTION_BACK?"BACK IN!":motion.kind==MOTION_LIFT && motion.frame<6?"LIFT!":m->flash?(part==PART_CHORUS || v.section==1?"LIFT!":"CHANGE!"):
+                print(5,94,132,motion.kind==MOTION_BACK?"BACK IN!":motion.kind==MOTION_LIFT && motion.frame<6?"LIFT!":m->flash?(v.section==1?"LIFT!":"CHANGE!"):
                       m->pending?cue:v.playing?"":current,1,m->flash?GOLD:m->pending?PINK:LILAC,INK,0);
                 /* 1.3: ">" and pink while a fill waits, gold while it sounds. */
                 print(141,94,12,v.fill==1?">":"",1,PINK,INK,0);
@@ -1574,7 +1584,7 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
         (uint8_t)next_slot(v),(uint8_t)pending,0,model.beat,model.view.position,0,0,4,0,0,
         p->rack_sound,feedback.serial,0,0,0,0,0,{0}
 #ifdef COMPAS_CPS7
-        ,{0,0,0,0}
+        ,{0,0,0,0},{0}
 #endif
         };
     /* A 12/8 grid step spans two positions: the second must not lose the cell
@@ -1586,6 +1596,7 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
     board_fx_view(next.fx);
 #ifdef COMPAS_CPS7
     next.timing=STAGE_TIMING_VIEW(p);
+    if(page==PANEL_RACK)for(unsigned i=0;i<BOARD_MODEL_SETTINGS;i++)next.drums[i]=(uint8_t)STAGE_DRUM(i);
 #endif
     StageMotion effects=motion_offer(v,*old,p,opening,beat,model.beat,now);
     /* Finish the page's first image before advancing a decorative frame.
@@ -1724,6 +1735,17 @@ static void stage_offer(const Panel *p,BoardView v,PanelKeys keys,RackFeedback f
             if(v.rack_strength!=old->rack_strength) change|=1u<<(KNOB0+2);
             if(v.rack_level!=old->rack_level) change|=1u<<(KNOB0+3);
         } else if(page==PANEL_RACK) {
+#ifdef COMPAS_CPS7
+            if(panel_models(p)!=panel_models(&model.panel))change|=(1u<<SIGN)|(15u<<KNOB0);
+            if(panel_models(p)) {
+                if(p->rack_sound!=model.panel.rack_sound)change|=1u<<SIGN;
+                for(unsigned j=0;j<4;j++)if(next.drums[j+1]!=model.drums[j+1])change|=1u<<(KNOB0+j);
+            }
+            if(next.drums[0]!=model.drums[0]){
+                change|=1u<<SIGN;
+                for(unsigned j=0;j<9;j++)if((next.drums[0]^model.drums[0])&board_model_mask(j))rack_dirty|=1u<<j;
+            }
+#endif
             if(v.next_groove!=old->next_groove || v.accent!=old->accent ||
                board_roll_rate(v)!=board_roll_rate(*old) ||
                board_recording(v)!=board_recording(*old)) change|=1u<<SIGN;

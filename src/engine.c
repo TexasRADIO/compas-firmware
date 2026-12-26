@@ -189,6 +189,9 @@ static void strike(uint32_t r, uint32_t event, uint32_t variation, uint32_t velo
         length += ((int32_t)((variation>>8)&7u)-3)*s.p.feel/55;
     }
 #ifdef COMPAS_BOARD
+#ifdef COMPAS_CPS7
+    vel=board_saludo_velocity(s.p.study,r,vel);
+#endif
     if (board_note727(s.p.study,r,event,vel)) {
         v->env=-1;
         return;
@@ -243,6 +246,10 @@ static void on_step(void) {
     unsigned kumbia_accent=0;
 #endif
 #ifdef COMPAS_BOARD
+#ifdef COMPAS_CPS7
+    board_live_step(s.pos,st->steps);
+    section=s.section;
+#endif
     section=board_groove_section(s.pos,st->steps,section);
 #endif
     for(uint32_t r=0;r<CP_ROLES;r++) {
@@ -251,6 +258,9 @@ static void on_step(void) {
         /* In salsa the bell takes over from the shell at Lift. */
         if(s.p.study==2 && r==2 && section==LIFT) hit=0;
         if(s.fill==2 && study_event(st,r,BREAK,s.pos)) hit=study_event(st,r,BREAK,s.pos);
+#if defined(COMPAS_BOARD) && defined(COMPAS_CPS7)
+        hit=(uint8_t)board_stage_event(s.p.study,r,s.pos,st->steps,hit);
+#endif
         if(!hit) continue;
 #ifdef COMPAS_HANAN
         kumbia_accent|=hit==2;

@@ -16,6 +16,15 @@
   "ZXCVBNMAWSEDFTGY"
  ],
  "strings": [
+  {"id":"rack.model.0","en":"TUNE","es":"AFINA","scale":1,"where":["board/stage.c"],"kind":"label","max":6},
+  {"id":"rack.model.1","en":"BODY","es":"CUERPO","scale":1,"where":["board/stage.c"],"kind":"label","max":6},
+  {"id":"rack.model.2","en":"EDGE","es":"ATAQUE","scale":1,"where":["board/stage.c"],"kind":"label","max":6},
+  {"id":"rack.model.3","en":"DAMP","es":"APAGA","scale":1,"where":["board/stage.c"],"kind":"label","max":6},
+  {"id":"rack.model.4","en":"727 ONLY / OCT+ PADS","es":"SOLO 727 / OCT+ PADS","scale":1,"where":["board/stage-rack.inc"],"kind":"label","max":24},
+  {"id":"rack.model.5","en":"OCT- 727 / OCT+ PADS","es":"OCT- 727 / OCT+ PADS","scale":1,"where":["board/stage-rack.inc"],"kind":"label","max":24},
+  {"id":"rack.model.6","en":"OCT- SYN / OCT+ PADS","es":"OCT- SINTE / OCT+ PADS","scale":1,"where":["board/stage-rack.inc"],"kind":"label","max":24},
+  {"id":"rack.model.7","en":"OCT+ SOUND / SEQ EDIT","es":"OCT+ SONIDO / SEQ EDIT","scale":1,"where":["board/stage-rack.inc"],"kind":"label","max":24},
+
   {"id":"timing.title","en":"727 TIMING","es":"727 AJUSTE","max":20,"scale":2,"where":["board/stage.c:timing title"],"kind":"label"},
   {"id":"timing.offset","en":"OFFSET","es":"DESVÍO","max":6,"scale":1,"where":["board/stage.c:timing footer"],"kind":"label"},
   {"id":"timing.tight","en":"TIGHT","es":"AJUSTE","max":6,"scale":1,"where":["board/stage.c:timing footer"],"kind":"label"},

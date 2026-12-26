@@ -345,6 +345,11 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
     if(v.piano && panel->page==PANEL_EDIT) panel->page=PANEL_HOME;
     if(enc[0]) select_instrument(panel,enc[0]);
     if(panel->page!=PANEL_RACK) panel->rack_edit=0;
+#ifdef COMPAS_CPS7
+    if(panel->page!=PANEL_RACK || panel->rack_edit || buttons&((1u<<SECTION)|(1u<<RACK)))
+        panel->timing_step&=~PANEL_MODEL_FLAG;
+    else if(buttons&(1u<<OCT_UP)) panel->timing_step^=PANEL_MODEL_FLAG;
+#endif
     /* SAVE keeps the song where it lives. A rhythm preset has no slot yet,
      * so SAVE opens the show on the first free one. */
     if((buttons&(1u<<SAVE)) && panel->page!=PANEL_SET && panel->page!=PANEL_HANAN) {
@@ -581,6 +586,21 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
             send(panel,BOARD_HANAN_LEVEL,0,adjust(v.kumbia_level,volume_buttons==1u<<OCT_UP?5:-5,0,100));
     }
 #endif
+#ifdef COMPAS_CPS7
+    if(panel->page==PANEL_RACK && panel_models(panel)) {
+        /* OCT+ opens and closes sound design. OCT- changes the selected
+         * family here only. Ordinary pad assignment retains its own page. */
+        if(buttons&(1u<<OCT_DOWN)) {
+            unsigned family=board_model_mask(panel->rack_sound);
+            if(family)send(panel,BOARD_DRUM,0,board_drum_setting(0)^family);
+        }
+        for(unsigned i=0;i<4;i++)if(enc[2+i])
+            send(panel,BOARD_DRUM,i+1,adjust(board_drum_setting(i+1),enc[2+i],0,100));
+        if(enc[1] && !v.piano && !rack_roll)send(panel,CP_SECTION,next_energy(v,enc[1]),0);
+        if(buttons&(1u<<ACCENT))send(panel,BOARD_ACCENT,!v.accent,0);
+        goto play_keys;
+    }
+#endif
     if (buttons&(1u<<OCT_DOWN)) {
         if(panel->page==PANEL_RACK) send(panel,BOARD_ASSIGN,panel->role,0);
         else if(panel->page==PANEL_EDIT) editor_move(panel,v.study,-1);
@@ -615,6 +635,9 @@ static void scan(Panel *panel, uint32_t buttons, uint32_t keys, const int32_t en
             else send(panel,BOARD_SPEED,adjust(v.speed,enc[5],60,100),0);
         }
     }
+#ifdef COMPAS_CPS7
+play_keys: ;
+#endif
     uint32_t pressed=keys&~panel->held;
     panel->held=keys;
     for (unsigned i=0;i<16;++i) {

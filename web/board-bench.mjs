@@ -153,9 +153,12 @@ function connectAudioNode(context, candidate) {
     node.onprocessorerror=()=>reject(Error('The audio engine did not start.'));
   });
   node.port.onmessage=({data})=>{
+    if(typeof liveMessage==="function" && liveMessage(data))return;
     if(data.take) {
       const language=data.takeState>>>26&1;
       if(language!==reviewLanguage) {reviewLanguage=language;board.bench_lang(language);localizeTiming();}
+      if(data.live && board.bench_display_drums)new Uint8Array(board.memory.buffer,board.bench_display_drums(),5).set(data.live.subarray(12,17));
+      if(data.live && typeof liveDraw==="function")liveDraw(data.live,data.conductor,data.peak);
       renderTiming(data.take,data.takeState);if(data.conductor)renderConductor(data.conductor);return;
     }
     if(data.timingResult!==undefined) {$('take-status').textContent=reviewText('Timing control was refused. Try again after the current change.','No se pudo aplicar el cambio. Espera a que termine el cambio en curso.');return;}
@@ -652,7 +655,8 @@ function renderTiming(take,state) {
   for(const id of ['take-lane','take-step','take-offset','take-tighten','take-flam','take-hit','take-record'])$(id).disabled=!supported;
   if(document.activeElement!==$('take-offset'))$('take-offset').value=offset;
   if(document.activeElement!==$('take-tighten'))$('take-tighten').value=take[2];
-  $('take-offset-value').value=`${offset>0?'+':''}${offset} / 96 ${reviewText('step','paso')}`;
+  const tightened=Math.sign(offset)*Math.floor((Math.abs(offset)*(100-take[2])+50)/100);
+  $('take-offset-value').value=`${offset>0?'+':''}${offset} → ${tightened>0?'+':''}${tightened} / 96 ${reviewText('step','paso')}`;
   $('take-tighten-value').value=take[2]+'%';$('take-flam').checked=flam;
   $('take-record').setAttribute('aria-pressed',Boolean(state&(1<<24)));
   const error=(state>>>16)&255;
