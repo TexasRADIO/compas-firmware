@@ -1,6 +1,6 @@
-# Reproduce Compás 1.5 RC2
+# Reproduce Compás 1.5
 
-Use the `binarySourceCommit` in `RELEASE.json` for both builds. RC1 is at the compas-v1.5-rc1 tag. The [packing notes](docs/SPACE-727-PACKING-20261225.md) cover the recording format. The source inputs are included.
+Use the compas-v1.5 tag for both builds. The 1.5 packages are the unchanged RC2 files under their public names. The [packing notes](docs/SPACE-727-PACKING-20261225.md) cover the recording format. The source inputs are included.
 
 - `release-inputs/studio`: declared TR-727 recordings;
 - `release-inputs/hanan`: Hanan Cumbia factory sounds and patterns;

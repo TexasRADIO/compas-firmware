@@ -1,4 +1,4 @@
-# Compás En Vivo · 1.5 RC1
+# Compás En Vivo · 1.5
 
 The fastest audition is a 16-bar rehearsal with a singer's break and a return to the chorus. Open **Compas-1.5-Live.html** locally in desktop Chrome. Start at a comfortable level. The audio engine, Studio percussion and Kumbia bank are inside the file.
 
@@ -8,7 +8,7 @@ The fastest audition is a 16-bar rehearsal with a singer's break and a return to
 
 **Browser** adds the performance strip, rehearsal files, Stage arrangements, Saludo, guarded one-pass recording and pedal controls. These run on the computer. The browser does not read the show on the physical FM-1.
 
-**Updating firmware erases the saved show on the unit.** Record your expressive timing edits separately. See the [release notes](RELEASE-NOTES-1.5-rc1.md) for details.
+**Updating firmware erases the saved show on the unit.** Record your expressive timing edits separately. See the [release notes](RELEASE-NOTES-1.5.md) for details.
 
 ## Play the CDMX rehearsal
 

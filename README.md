@@ -1,8 +1,8 @@
-# Compás 1.5 RC1 · En Vivo
+# Compás 1.5 · En Vivo
 
 A bilingual Latin rhythm section for the M-VAVE FM-1 with 38 groove studies, bass, hand percussion, 727 recordings, nine synthesized percussion voices and Hanan Kumbia.
 
-[Download 1.5 RC1](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.5-rc1) · [English / Español](docs/RELEASE-NOTES-1.5-rc1.md) · [Play the CDMX rehearsal](docs/EN-VIVO-15.md) · [Stable 1.4](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.4)
+[Download 1.5](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.5) · [English / Español](docs/RELEASE-NOTES-1.5.md) · [Play the CDMX rehearsal](docs/EN-VIVO-15.md) · [Previous 1.4](https://github.com/TexasRADIO/compas-firmware/releases/tag/compas-v1.4)
 
 ### Try it now
 
@@ -12,7 +12,7 @@ Unzip the player download and open **Compas-1.5-Live.html** in desktop Chrome. I
 
 Call a section, then change Energy. Both cues survive. From Band press REC, tap a conga and press OCT+ to open Sound. OCT− changes that family between 727 recordings and synthesis. The four knobs shape tuning, body, attack and damping. The recorded kit is the default at startup.
 
-The step editor now covers 6/8 and 12/8. This candidate includes save recall for compound-meter shows and undo of the last SAVE. Review the [update warning](docs/RELEASE-NOTES-1.5-rc1.md) before installing. This repository also retains the 1.4 playing guides for the underlying controls.
+The step editor now covers 6/8 and 12/8. It also includes save recall for compound-meter shows and undo of the last SAVE. Review the [update warning](docs/RELEASE-NOTES-1.5.md) before installing. This repository also retains the 1.4 playing guides for the underlying controls.
 
 Choose the English-default or Spanish-default package. The firmware identity
 is `FM-1_92210005`. Change the screen language at any time: open GLO and
