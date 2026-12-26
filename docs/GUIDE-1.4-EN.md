@@ -124,6 +124,11 @@ update clears that journal. Existing USB Editor backups do not preserve native
 1.4 timing edits, Tighten or flams. Record those settings separately before
 updating; there is no complete USB backup of native expressive takes yet.
 
+**Undo the last SAVE (1.4.1).** Stop the band, open GLO, then press GLO again
+and hold it for a second. SAVE UNDONE means the show from before your last SAVE
+is open, and it stays after power-off. Hold GLO again to bring that SAVE back.
+It goes one SAVE deep, and changes you have not saved are dropped either way.
+
 ## English, Spanish, USB and browser tools
 
 On GLO, turn **Knob 3** to switch EN / ES. It can change mid-song. ALGORITHM remains Energy.

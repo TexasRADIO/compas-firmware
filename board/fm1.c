@@ -222,18 +222,35 @@ static void store_open(void)
 __attribute__((used)) const uint32_t compas_unit_store_end=STORE_APP_END;
 #endif
 
+static UndoHold undo_gesture;
+static uint8_t undo_wanted;
+
 static void store_poll(void)
 {
-    if(!store_enabled || !board_store_pending()) return;
+    if(!store_enabled || (!undo_wanted && !board_store_pending())) return;
     uint32_t irq=board_lock();
-    if(!board_store_pending()) {
+    const unsigned saving=board_store_pending();
+    if(!saving && (!undo_wanted || board_view(0).fault || !board_ota_idle())) {
+        /* A command is still queued, or the band plays: ask again. */
+        const BoardView v=board_view(0);
+        if(undo_wanted && (v.playing || v.fault)) {
+            undo_wanted=0;
+            board_store_result(CP_STOP_FIRST);
+        }
         board_unlock(irq);
         return;
     }
     /* NOR temporarily takes XIP offline. Quiesce DMA before touching it. */
     fm1_audio_stop();
     fm1_audio_ack_half();
-    board_store_result(store_commit());
+    if(saving) board_store_result(store_commit());
+    else {
+        const BoardView before=board_view(0);
+        undo_wanted=0;
+        const unsigned done=store_undo();
+        if(done!=CP_RANGE) board_store_reopen(before.song,before.master);
+        board_store_result(done);
+    }
     for(unsigned half=0;half<2;++half)
         for(unsigned word=0;word<BOARD_WORDS;++word) board_dma[half][word]=0;
     fm1_audio_init(board_dma[0],BOARD_WORDS,isr_alnk0,3);
@@ -434,6 +451,10 @@ void fm1_cstart(void)
         const uint32_t now=fm1_ticks();
         if(recovery_guard.pending && now-splash_started>=720000000u)
             recovery_healthy(&recovery_guard);
+#ifdef COMPAS_EMU_STORE
+        if(undo_hold(&undo_gesture,panel.page==PANEL_SET,buttons&(1u<<PANEL_GLO_BUTTON),
+                     fm1_in.buttons==(1u<<PANEL_GLO_BUTTON) && !fm1_in.notes,now)) undo_wanted=1;
+#endif
         panel_scan(&panel,buttons,keys,enc,now);
         update_key_lights(now,rapid);
         if(now-last_master>=480000u) {

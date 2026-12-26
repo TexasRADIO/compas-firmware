@@ -1082,7 +1082,7 @@ static unsigned current_notice(const StageModel *m,unsigned master_moved)
 {
     const BoardView *v=&m->view;
     return v->fault?1u:m->panel.locked || v->result==CP_BUSY?2u:v->result==CP_STOP_FIRST?3u:
-        v->result==BOARD_EMPTY?4u:v->result==BOARD_SAVED?5u:v->result==BOARD_SESSION?10u:
+        v->result==BOARD_EMPTY?4u:v->result==BOARD_SAVED?5u:v->result==BOARD_SESSION?10u:v->result==BOARD_UNDONE?12u:
         v->result?6u:(v->rack_sequence==2 && !m->panel.rack_edit)?8u:master_moved || (m->panel.page==PANEL_HOME && !v->master)?7u:
         v->speed && v->speed<60?11u:v->speed && v->speed<100?9u:0u;
 }
@@ -1376,7 +1376,7 @@ static void stage_paint(const StageModel *m)
     if(m->notice && visible(0,184,240,12)) {
         static const char *const messages[]={"","OUTPUT STOPPED","BUSY / RETRY","STOP TO EDIT",
             "EMPTY SLOT","SET SAVED","ACTION UNAVAILABLE","MASTER","727 DRUMS ONLY","REBAJADA",
-            "SAVED FOR SESSION","FRENO"};
+            "SAVED FOR SESSION","FRENO","SAVE UNDONE"};
         char volume[4]; decimal(volume,v.master);
         paint(0,184,240,12,DIM);
         print(7,184,114,messages[m->notice],1,m->notice==1?PINK:CREAM,DIM,0);

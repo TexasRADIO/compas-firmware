@@ -3987,6 +3987,18 @@
    "max": 19
   },
   {
+   "id": "stage.save_undone",
+   "en": "SAVE UNDONE",
+   "es": "GUARDADO DESHECHO",
+   "scale": 1,
+   "where": [
+    "board/stage.c"
+   ],
+   "kind": "label",
+   "note": "Notice: the show from before the last SAVE is open again.",
+   "max": 19
+  },
+  {
    "id": "panel.turn_master",
    "en": "TURN MASTER",
    "es": "SUBE MASTER",

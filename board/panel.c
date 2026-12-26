@@ -1,7 +1,7 @@
 #include "panel.h"
 #include "piano.h"
 
-enum { OCT_DOWN=0, OCT_UP=1, MIX=2, ACCENT=3, BASS=4, PERC=5, EDIT=6, SET=7, HOME=8, SAVE=9,
+enum { OCT_DOWN=0, OCT_UP=1, MIX=2, ACCENT=3, BASS=4, PERC=5, EDIT=6, SET=PANEL_GLO_BUTTON, HOME=8, SAVE=9,
        FILL=10, SECTION=11, PLAY=PANEL_PLAY_BUTTON, RACK=13 };
 #include "panel-score.inc"
 #define LANG_TABLE

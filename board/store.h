@@ -22,4 +22,21 @@ int store_erase(uint32_t off);
 int store_program(uint32_t off, const void *src, unsigned size);
 void store_boot(void);
 unsigned store_commit(void);
+/* Swap between the last save and the show before it. BOARD_UNDONE: the show
+ * before it is open; BOARD_SAVED: the last save is open again; CP_RANGE:
+ * nothing to undo, or the flash refused and nothing changed. */
+unsigned store_undo(void);
+
+/* GLO held for a second on the show page asks for an undo. The press must
+ * start on that page, so opening the page with a slow finger never counts. */
+typedef struct { uint32_t since; uint8_t armed; } UndoHold;
+enum { UNDO_HOLD_TICKS=24000000 };
+static inline unsigned undo_hold(UndoHold *h,unsigned on_show,unsigned pressed,unsigned only_glo,uint32_t now)
+{
+    if(!on_show || !only_glo) { h->armed=0;return 0; }
+    if(pressed) { h->armed=1;h->since=now; }
+    if(!h->armed || now-h->since<UNDO_HOLD_TICKS) return 0;
+    h->armed=0;
+    return 1;
+}
 #endif
