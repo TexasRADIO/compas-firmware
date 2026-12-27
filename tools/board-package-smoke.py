@@ -31,7 +31,8 @@ def run(case):
     folder=out/(lang+'-'+chip);folder.mkdir();script=folder/'usb.txt'
     script.write_text(';'.join(f'{t}:{api["wire"]["frame"](0x11,p).hex()}' for t,p in ((1800,b''),(2000,b'\1'))))
     env={k:v for k,v in os.environ.items() if not k.startswith('FM1_')}
-    env.update(FM1_STRICT='1',FM1_NO_PLAY='1',FM1_BENCH_KEYS='900:pot:760,1200:12,1290:12^,3000:12,3090:12^',
+    # Park VOLUME before reset. Moving it after startup hides a lost boot request.
+    env.update(FM1_STRICT='1',FM1_NO_PLAY='1',FM1_BENCH_KEYS='0:pot:760,1200:12,1290:12^,3000:12,3090:12^',
         FM1_USB_SEND='@'+str(script),FM1_DUMPRAM=str(folder/'ram.bin'))
     with (folder/'bench.log').open('w') as log:
         subprocess.run([str(emulator),'--fwsc',str(package),'--flash-chip',chip,'--midi','none','--usb','--shot','3600'],cwd=folder,env=env,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=90)
@@ -42,11 +43,13 @@ def run(case):
         elif len(msg)==19:states.append((int(t),msg[9],msg[14]))
     stats=struct.unpack_from('<11I',ram,symbol('board_stats'))
     expected=0 if lang=='en' else 1
-    assert ids==['FM-1_922','FM-1_92210004'] and any(s[2] for s in states) and not states[-1][2]
+    assert ids==['FM-1_922','FM-1_92210005'] and any(s[2] for s in states) and not states[-1][2]
     assert all(s[1]==expected for s in states) and not ram[symbol('view')+14]
+    master=ram[symbol('view')+12]
+    assert master==74 and struct.unpack_from('<I',ram,symbol('master_gain'))[0]==189
     assert not any(stats[2:5]) and stats[9]+240<128*544
     return {'package':package.name,'sha256':meta['sha256'],'language':lang,'chip':chip,
-        'identities':ids,'playAndStop':True,'callbacks':stats[0],'peakIrqUs':stats[9]/24,
+        'identities':ids,'parkedMaster':master,'playAndStop':True,'callbacks':stats[0],'peakIrqUs':stats[9]/24,
         'misses':stats[2],'lateHalves':stats[3],'clips':stats[4]}
 with ThreadPoolExecutor(max_workers=2) as pool:cases=list(pool.map(run,[(p,c) for p in packages for c in ('p25q80','uc25hq80')]))
 report={'scope':'actual package boot and virtual USB; no physical unit','cases':cases}

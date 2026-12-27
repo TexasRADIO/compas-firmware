@@ -39,7 +39,10 @@ if wire:
   return protocol['attach'](logical,baseline,baseline,updated_base,baseline[:0x93000],compact,show)
  served,planned=with_show((work/'show-virtual.bin').read_bytes())
  assert planned==(work/'expected.bin').read_bytes()
- provision_reads=[(0x100000,64)]+[(0x100040+off,min(512,16064-off)) for off in range(0,16064,512)]
+ record_bytes=len(served)-protocol['OFFSET']
+ header_bytes=protocol['HEADER']
+ body_bytes=record_bytes-header_bytes
+ provision_reads=[(protocol['OFFSET'],header_bytes)]+[(protocol['OFFSET']+header_bytes+off,min(512,body_bytes-off)) for off in range(0,body_bytes,512)]
 else:served=logical
 sends,wanted,duration,pins=m.transfer_schedule(served,installer=installer,provision_reads=provision_reads)
 def run(name,seed,frames=sends,cut=None,finish=True):
@@ -116,7 +119,7 @@ if wire:
   different=pool.submit(run,'different-show-same-loader',updated,alternate_frames)
   bad1.result();bad2.result();other,n,_=different.result()
  assert other==alternate_expected and other!=expected and n==22
- wire_checks=dict(recordBytes=16128,recordReadRequests=len(provision_reads),corruptBodyZeroWrites=True,wrongAppZeroWrites=True,sameLoaderDifferentShow=True,alternateNorSHA256=m.digest(other))
+ wire_checks=dict(recordBytes=record_bytes,recordReadRequests=len(provision_reads),corruptBodyZeroWrites=True,wrongAppZeroWrites=True,sameLoaderDifferentShow=True,alternateNorSHA256=m.digest(other))
 m.SHOW_SEED=work/'show-virtual.bin'
 boot=m.boot_installed(work,'installed-boot',emulator,final,pack,key,xip,root/'build/board')
 report=dict(scope='synthetic USB update, provision and recovery cleanup as one linked transaction',profile=receipt,packagedLoader=packaged,packageReadRequests=len(wanted),bb1ReplyServerSHA256=pins,installOperations=ops,appOperations=app_ops,showOperations=20,cleanupOperations=2,unknownTailRefusedBeforeAppWrites=True,unconfirmedShowUnchanged=True,interruptionCases=cuts,alreadyCompleteWrites=again_ops,wireChecks=wire_checks,prewriteChecks=prewrite_checks,installedBoot=boot)

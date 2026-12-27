@@ -32,9 +32,9 @@ downbeat to the start; a grace before transport start is omitted. This is an
 explicit articulation tool, not a claim that every percussion instrument or
 regional style uses the same grace stroke.
 
-The timing editor supports the existing 16/32-step 727 grid. Compound-meter
-arrangements retain their existing 24/48-step role editor; this pass does not
-silently reinterpret 6/8 or 12/8 as a rack grid.
+The timing editor works on the 16 and 32-step 727 grids and, after 1.4, on the
+24 steps of [6/8 and 12/8](COMPOUND-727-20261225.md). The role editor keeps its
+own 24 or 48 steps there.
 
 ## Capture and keep
 

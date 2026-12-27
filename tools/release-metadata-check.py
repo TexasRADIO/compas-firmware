@@ -22,6 +22,7 @@ def require(ok, detail):
     if not ok:
         raise SystemExit('release metadata mismatch: ' + detail)
 
+public_rc = release.get('releaseStatus') == 'public-candidate'
 for language in ('en', 'es'):
     name = f'compas-{version}-{build}-{language}'
     package = candidate / f'{name}.fwsc'
@@ -32,7 +33,10 @@ for language in ('en', 'es'):
     digest = hashlib.sha256(raw).hexdigest()
     item = release['packages'][language]
     app = release['application']['byLanguage'][language]
-    require(item['file'] == f'compas-{version}-{language}.fwsc', language + ' public filename')
+    if public_rc:
+        require(item['file'] == manifest['file'] == package.name, language + ' candidate filename')
+    else:
+        require(item['file'] == f'compas-{version}-{language}.fwsc', language + ' public filename')
     require(item['bytes'] == manifest['bytes'] == len(raw), language + ' package size')
     require(item['sha256'] == manifest['sha256'] == digest, language + ' package SHA-256')
     require(item['applicationSHA256'] == app['sha256'] == manifest['app']['sha256'], language + ' app SHA-256')
@@ -54,5 +58,8 @@ if release.get('releaseStatus') == 'stable':
     require(release.get('releaseTag') == f'compas-v{version}', 'stable tag')
     print('Stable metadata matches both exact promoted packages')
 else:
+    if public_rc:
+        require(release['prerelease'] is True, 'prerelease flag')
+        require(release['releaseTag'] == f'compas-v{version}-{build}', 'RC tag')
     require(release['promotedCandidate'] is None, 'candidate promotion state')
     print('RC metadata matches both exact packages; candidate remains unpromoted')

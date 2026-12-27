@@ -1,12 +1,14 @@
 /* Produce an ordinary CPS7 virtual journal using the actual store code.
- * This file never opens a device; argv[1] is a new emulator input file. */
+ * This file never opens a device; argv[1] is a new emulator input file, and
+ * argv[2] an optional groove number (36 is 6/8, 37 is 12/8). */
+#include <stdlib.h>
 #define main legacy_store_test_main
 #include "board-store.c"
 #undef main
 int main(int argc,char **argv)
 {
-    assert(argc==2);memset(flash,255,sizeof flash);boot();
-    put(BOARD_GROOVE_CUE,0,0);put(CP_BPM,180,0);put(CP_FEEL,100,0);
+    assert(argc==2 || argc==3);memset(flash,255,sizeof flash);boot();
+    put(BOARD_GROOVE_CUE,argc==3?(unsigned)atoi(argv[2]):0u,0);put(CP_BPM,180,0);put(CP_FEEL,100,0);
     for(unsigned i=0;i<4;++i)put(BOARD_OVERLAY,i,1);
     unsigned count=0;
     for(unsigned step=0;step<9;++step)for(unsigned lane=0;lane<15 && count<128;++lane) {

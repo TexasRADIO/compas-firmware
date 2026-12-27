@@ -26,8 +26,10 @@ It does not establish a stylistic interpretation of any named tradition.
 
 The role editor uses two pages for 24 steps and three for 48. The v2 project
 format retains six 48-bit edit masks; old 32-step projects remain importable.
-The historic 727 editor retains its 4/4 grid and refuses compound role grids
-explicitly. It does not silently truncate steps 33–48.
+
+The 727 has its own grid of up to 32 steps. In 6/8 and 12/8 it is twelve steps
+a bar and 24 a phrase: a 727 step is a sixteenth in 6/8 and an eighth in 12/8.
+See [727 steps in 6/8 and 12/8](COMPOUND-727-20261225.md).
 
 The four upper-key percussion layers have separate authored compound cells:
 per twelve sixteenth steps, conga answers at 4/10, maraca on even steps,

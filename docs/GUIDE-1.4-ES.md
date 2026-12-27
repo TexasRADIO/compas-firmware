@@ -127,6 +127,12 @@ ese diario. El respaldo del Editor USB no conserva los nuevos ajustes de
 tiempo, Tighten ni flams de la unidad. Anótalos por separado antes de actualizar;
 todavía no existe un respaldo USB completo de esas tomas expresivas.
 
+**Deshacer el último SAVE (1.4.1).** Para la banda, abre GLO y mantén pulsado
+GLO otra vez durante un segundo. GUARDADO DESHECHO indica que vuelve el
+repertorio anterior al último SAVE, y se conserva al apagar. Mantén GLO de nuevo
+para recuperar ese SAVE. Solo guarda un paso, y en ambos casos se pierde lo que
+no hayas guardado.
+
 ## Idioma, USB y herramientas web
 
 En GLO, gira **Knob 3** para cambiar EN / ES, incluso durante una canción. ALGORITHM sigue controlando Energy.

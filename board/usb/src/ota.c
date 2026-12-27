@@ -30,6 +30,7 @@
 #define OTA_LDR_HCRC 0xEBAAu                     /* official update loader (usb_hid_ota.bin) */
 #define OTA_LDR_DCRC 0x5881u
 #define OTA_LDR_LEN 0x4DE1u
+#define OTA_SMK37_LEN 0x9D000u                    /* flash.bin of every SMK-37 package; ours is 0x93000 */
 #define OTA_FRAME_MAX 640u                       /* 512-B response = 605 wire bytes */
 #ifndef FELUCCA_HANDSHAKE_ID
 #define FELUCCA_HANDSHAKE_ID FELUCCA_ID           /* loaders retain their own identity */
@@ -304,6 +305,8 @@ static int ota_stage(void)                       /* steps 1..6; 0 = host said su
     for (i = 0x48, own = 0; i + 16u <= 0x48u + 64u && !own; i++)    /* first LZ4 literals: crt0_ldr.S */
         own = ota_memeq(b + i, (const uint8_t *)"FELUCCA-LOADER-1", 16) && ota_rd32(b + 0x20 + 4) <= 0x14000u;
     if (!official && !own)
+        return -7;
+    if (own && fl_len == OTA_SMK37_LEN)     /* made for the SMK-37: same loader marker, another machine */
         return -7;
     if (official) {                    /* the official loader writes the head: it must equal ours */
         ota_show(2, 0);

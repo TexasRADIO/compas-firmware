@@ -94,7 +94,7 @@ export function showToText({payload, rhythms, timing}) {
   if(timing)throw Error('Use the .cpshow format to preserve expressive timing; text export does not yet carry takes.');
   const out = ['compas-song/2',
     '# A Compás show. Steps: X accent, x hit, . rest. Lines starting # are notes.',
-    '# Role lanes are 48 steps; 16- and 32-step grooves use the first steps.'];
+    '# Role lanes are 48 steps; shorter grooves use the first steps.'];
   for (let i = 0; i < SLOTS; ++i) {
     const song = payload.subarray(i * SONG, (i + 1) * SONG), slot = rhythms.subarray(i * RHYTHM, (i + 1) * RHYTHM);
     let block;
@@ -171,7 +171,8 @@ function parseSlot(lines) {
   const c = slot.subarray(0, C7R);
   c.set([67, 55, 82, 49]);   // C7R1
   ['steps', 'bpm', 'feel', 'hit', 'accent', 'level', 'mode', 'sound'].forEach((key, i) => { c[4 + i] = byte(r[key][0], key); });
-  if (c[4] !== 16 && c[4] !== 32) throw Error('727 steps must be 16 or 32.');
+  // 24 is 6/8 or 12/8; 48 is what Compas 1.4 wrote for 12/8, with no hits.
+  if (![16, 24, 32, 48].includes(c[4])) throw Error('727 steps must be 16, 24 or 32.');
   for (let i = 0; i < 15; ++i) {
     const m = (body[11 + i] || '').match(/^(\S+)\s+([xX.]+)$/);
     if (!m || m[1] !== SOUNDS[i]) throw Error(`Expected 727 lane ${SOUNDS[i]}.`);

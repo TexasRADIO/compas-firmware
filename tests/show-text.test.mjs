@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {serializeShow, showPayload} from '../web/show-format.mjs';
 import {showToText, textToShow} from '../web/show-text.mjs';
+import {preparedPayload} from '../web/set-payload.mjs';
+import {catalog} from './lib/bench.mjs';
 
 const roundTrip = file => {
   const original = showPayload(file);
@@ -47,4 +49,24 @@ test('a hand edit to a 727 lane lands in the bytes with a fresh CRC', () => {
 test('bad text is refused with a plain reason', () => {
   assert.throws(() => textToShow('hello'), /compas-song\/1 or \/2/);
   assert.throws(() => textToShow('compas-song/1\nslot 1 hidden\n  band-raw 00'), /16 slots|bytes/);
+});
+
+test('a 6/8 or 12/8 727 grid is 24 readable steps, and its timing loads', () => {
+  const set = preparedPayload({format: 1, songs: [{title: 'SEIS', study: 'bembe-pusztai-12-8-study', bpm: 96}]}, catalog);
+  const rhythms = new Uint8Array(2416), slot = 0;
+  for (let s = 0; s < 16; ++s) rhythms[s * 151 + 140] = 255;
+  rhythms.set([67, 55, 82, 49, 24, 96, 0, 92, 124, 100, 1, 14], slot);
+  rhythms.set([1, 0, 128, 0, 0, 0, 128, 0], slot + 16 + 8 * 14);   // hits 1 and 24, the last accented
+  rhythms.set([1, 40, 0], slot + 140);
+  const crc = bytes => { let c = ~0; for (const b of bytes) { c ^= b; for (let i = 0; i < 8; ++i) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; };
+  new DataView(rhythms.buffer).setUint32(slot + 136, crc(rhythms.subarray(slot, slot + 136)), true);
+  assert.match(roundTrip(serializeShow(set, rhythms)), /x\.{22}X/);
+  const timing = new Uint8Array(402), at = step => {
+    const word = (14 * 32 + step) | 60 << 13;
+    timing.set([word & 255, word >> 8 & 255, word >> 16], 18);
+    return serializeShow(set, rhythms, timing);
+  };
+  timing[0] = timing[1] = 1;
+  assert.deepEqual(showPayload(at(23)).timing, timing);
+  assert.throws(() => showPayload(at(22)), /missing hit/);
 });

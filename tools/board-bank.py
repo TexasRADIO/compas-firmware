@@ -6,6 +6,7 @@ import sys
 import struct
 import wave
 from pathlib import Path
+from pack727 import pack_bank
 
 root = Path(__file__).resolve().parents[1]
 studio = Path(sys.argv[1])
@@ -26,7 +27,7 @@ assert min(accent_gains) == 4096 and max(accent_gains) * 127 + 2048 < 256 * 4096
 folder = root / "build/board"
 folder.mkdir(parents=True, exist_ok=True)
 samples = bytearray()
-packed = bytearray()
+clips = []
 entries = []
 for entry, level, accent_gain in zip(recordings, levels, accent_gains):
     assert entry["sampleId"] == level["sampleId"]
@@ -42,38 +43,22 @@ for entry, level, accent_gain in zip(recordings, levels, accent_gains):
     gain = level["gainQ15"]
     assert gain == round(ratio * 32768)
     values=[v[0] for v in struct.iter_unpack("<h",pcm)]
-    pcm=struct.pack("<%dh" % n, *(round(value*gain/32768) for value in values))
+    values=[round(value*gain/32768) for value in values]
+    pcm=struct.pack("<%dh" % n, *values)
     peak=max(abs(value[0]) for value in struct.iter_unpack("<h",pcm))
     assert abs(peak - ratio * 8191.75) <= 1.5
-    packed_offset = len(packed)
-    previous = 0
-    repeated = 0
-    for value, in struct.iter_unpack("<h", pcm):
-        delta = value - previous
+    for value in values:
         if not -16384 <= value <= 16383:
             raise ValueError(f'{entry["sound"]}: sample outside packed bank range')
-        if not delta:
-            repeated += 1
-            if repeated == 255:
-                packed.extend((0, repeated))
-                repeated = 0
-            continue
-        if repeated:
-            packed.extend((0, repeated) if repeated >= 3 else (64,) * repeated)
-            repeated = 0
-        if -63 <= delta <= 63:
-            packed.append(delta + 64)
-        else:
-            packed.extend((0x8000 | (value + 16384)).to_bytes(2, "big"))
-        previous = value
-    if repeated:
-        packed.extend((0, repeated) if repeated >= 3 else (64,) * repeated)
     entries.append({"sound": entry["sound"], "offset": len(samples) // 2, "frames": n,
-                    "packedOffset": packed_offset, "packedBytes": len(packed) - packed_offset,
                     "peak16": peak, "referencePeak24": level["peak24"],
                     "accentReferencePeak24": level["accented"]["peak24"], "accentGainQ12": accent_gain,
                     "pcmSha256": hashlib.sha256(pcm).hexdigest()})
     samples.extend(pcm)
+    clips.append(values)
+packed, offsets = pack_bank(clips)
+for entry, offset, end in zip(entries, offsets, [*offsets[1:], len(packed)]):
+    entry["packedOffset"], entry["packedBytes"] = offset, end - offset
 (folder / "727.pcm").write_bytes(samples)
 (folder / "727.pack").write_bytes(packed)
 for filename, offset in (("727.inc", "packedOffset"), ("727-reference.inc", "offset")):

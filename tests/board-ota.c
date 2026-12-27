@@ -236,6 +236,28 @@ int main(int argc, char **argv)
     rc = ota_session();
     bad += check("loader checksum failure cleans staging without commit",
                  rc < 0 && !committed && area_erased() && protected_unchanged());
+    /* The same package at the SMK-37's size: refused before any erase. */
+    reset_dev();
+    {
+        uint8_t keep[0x400], *h = logical;
+        uint32_t k, count;
+        memcpy(keep, h, sizeof keep);
+        ota_jl_enc(h, 0x40);
+        count = ota_rd16(h + 8);
+        for (k = 0; k < count; k++) {
+            uint8_t *e = h + 0x40 + k * 0x50u;
+            ota_jl_enc(e, 0x50);
+            if (ota_rd16(e) == 0) ota_wr32(e + 12, OTA_SMK37_LEN);
+            ota_jl_enc(e, 0x50);
+        }
+        ota_wr16(h + 2, ota_crc16(h + 0x40, count * 0x50u, 0));
+        ota_wr16(h, ota_crc16(h + 2, 0x3E, 0));
+        ota_jl_enc(h, 0x40);
+        rc = ota_session();
+        bad += check("an SMK-37 package is refused untouched",
+                     rc == -7 && !committed && writes == 0 && protected_unchanged());
+        memcpy(h, keep, sizeof keep);
+    }
     /* Boot cleanup (BB1 r85): leftover staging is erased at start-up. */
     reset_dev();
     memset(nor + OTA_AREA, 0x5A, 0x40);

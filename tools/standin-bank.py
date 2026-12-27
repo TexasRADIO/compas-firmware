@@ -1,8 +1,7 @@
 """STAND-IN 727 bank for builds without the Studio WAVs (COMP_STUDIO).
 
 Fifteen deterministic synthetic clips (decaying noise, 4,000 + 300 i frames),
-packed with the same lossless encoder as tools/board-bank.py (zero token =
-repeat). It is NOT the 727: every artefact built from it is STAND-IN. Golden
+packed with the same lossless encoder as tools/board-bank.py (pack727.py). It is NOT the 727: every artefact built from it is STAND-IN. Golden
 frames and the logic/framebuffer tests run on it; audio gates stay on the real
 bank. Usage: standin-bank.py [folder]; default build/standin. Writes 727.pcm,
 727.pack, 727.inc, 727-reference.inc and browser-bank.c (the browser build's
@@ -10,6 +9,7 @@ packed array), never touching the real-bank build in build/board."""
 import struct
 from pathlib import Path
 import sys
+from pack727 import pack_bank
 root=Path(__file__).resolve().parents[1]
 folder=Path(sys.argv[1]) if len(sys.argv)>1 else root/"build/standin"
 folder.mkdir(parents=True,exist_ok=True)
@@ -22,23 +22,8 @@ def clip(index,n):
     return out
 pcm=b"".join(struct.pack("<%dh"%n,*clip(i,n)) for i,n in enumerate(frames))
 assert sum(frames)*2==len(pcm)
-packed=bytearray(); entries=[]; off=0
-def flush(n):
-    packed.extend((0,n) if n>=3 else (64,)*n)
-for n in frames:
-    start=len(packed); prev=0; rep=0
-    for (v,) in struct.iter_unpack("<h",pcm[off*2:(off+n)*2]):
-        d=v-prev
-        if not d:
-            rep+=1
-            if rep==255: packed.extend((0,rep)); rep=0
-            continue
-        if rep: flush(rep); rep=0
-        if -63<=d<=63: packed.append(d+64)
-        else: packed.extend((0x8000|(v+16384)).to_bytes(2,"big"))
-        prev=v
-    if rep: flush(rep)
-    entries.append((start,off,n)); off+=n
+packed,starts=pack_bank([clip(i,n) for i,n in enumerate(frames)])
+entries=[(start,sum(frames[:i]),frames[i]) for i,start in enumerate(starts)]
 (folder/"727.pcm").write_bytes(pcm); (folder/"727.pack").write_bytes(packed)
 gain="static const uint16_t accent_gain_q12[] = {\n    "+", ".join(["4096"]*15)+"\n};\n"
 for name,i in (("727.inc",0),("727-reference.inc",1)):

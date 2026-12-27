@@ -81,17 +81,22 @@ static uint8_t study_event(const Study *st,unsigned role,unsigned variant,unsign
 #ifdef COMPAS_BOARD
 void cp_board_start_count(void) { s.lead_steps=study()->steps/2u; }
 unsigned cp_board_counting(void) { return s.lead_steps!=0; }
+unsigned cp_board_steps_per_pulse(void) { return study()->steps_per_pulse; }
+static uint32_t rack_phase(unsigned unit) { return s.pos%unit*s.threshold+s.phase; }
 unsigned cp_board_nearest_step(void)
 {
-    unsigned next=s.pos+(s.phase>=s.threshold/2u);
-    return next<study()->steps ? next : 0u;
+    unsigned unit=board_rack_unit(study()->steps);
+    unsigned next=s.pos/unit+(rack_phase(unit)>=s.threshold*unit/2u);
+    return next<study()->steps/unit ? next : 0u;
 }
 #ifdef COMPAS_CPS7
 int cp_board_played_offset(void)
 {
     if(!s.threshold)return 0;
-    int phase=(int)((s.phase*96u+s.threshold/2u)/s.threshold);
-    return s.phase>=s.threshold/2u ? phase-96 : phase;
+    unsigned unit=board_rack_unit(study()->steps);
+    uint32_t at=rack_phase(unit),span=s.threshold*unit;
+    int phase=(int)((at*96u+span/2u)/span);
+    return at>=span/2u ? phase-96 : phase;
 }
 #endif
 #endif
@@ -184,6 +189,9 @@ static void strike(uint32_t r, uint32_t event, uint32_t variation, uint32_t velo
         length += ((int32_t)((variation>>8)&7u)-3)*s.p.feel/55;
     }
 #ifdef COMPAS_BOARD
+#ifdef COMPAS_CPS7
+    vel=board_saludo_velocity(s.p.study,r,vel);
+#endif
     if (board_note727(s.p.study,r,event,vel)) {
         v->env=-1;
         return;
@@ -238,6 +246,10 @@ static void on_step(void) {
     unsigned kumbia_accent=0;
 #endif
 #ifdef COMPAS_BOARD
+#ifdef COMPAS_CPS7
+    board_live_step(s.pos,st->steps);
+    section=s.section;
+#endif
     section=board_groove_section(s.pos,st->steps,section);
 #endif
     for(uint32_t r=0;r<CP_ROLES;r++) {
@@ -246,6 +258,9 @@ static void on_step(void) {
         /* In salsa the bell takes over from the shell at Lift. */
         if(s.p.study==2 && r==2 && section==LIFT) hit=0;
         if(s.fill==2 && study_event(st,r,BREAK,s.pos)) hit=study_event(st,r,BREAK,s.pos);
+#if defined(COMPAS_BOARD) && defined(COMPAS_CPS7)
+        hit=(uint8_t)board_stage_event(s.p.study,r,s.pos,st->steps,hit);
+#endif
         if(!hit) continue;
 #ifdef COMPAS_HANAN
         kumbia_accent|=hit==2;

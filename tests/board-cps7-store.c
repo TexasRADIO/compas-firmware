@@ -78,7 +78,7 @@ int main(void)
     memcpy(flash,latest,sizeof flash);flash[STORE_SECTOR+STORE_PAGE+10]^=1;
     boot();prepare_change();memcpy(previous,flash,sizeof flash);operations=0;
     assert(store_commit()==BOARD_SESSION && !operations && !memcmp(previous,flash,sizeof flash));
-    memcpy(flash,latest,sizeof flash);fail_read=1;boot();prepare_change();
+    memcpy(flash,latest,sizeof flash);fail_read=3;boot();prepare_change(); /* a fault that lasts */
     memcpy(previous,flash,sizeof flash);operations=0;
     assert(store_commit()==BOARD_SESSION && !operations && !memcmp(previous,flash,sizeof flash));
     memcpy(flash,latest,sizeof flash);
